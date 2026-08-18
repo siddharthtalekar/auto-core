@@ -1,0 +1,272 @@
+"use client";
+
+import Link from "next/link";
+import { useMemo } from "react";
+import { motion } from "framer-motion";
+import {
+  ArrowRight,
+  BookOpen,
+  Briefcase,
+  Code2,
+  ListTodo,
+  Sparkles,
+  TrendingUp,
+  CheckCircle2,
+  Clock,
+  FileText,
+} from "lucide-react";
+
+import { Badge } from "@/components/ui/badge";
+import { useTasks } from "@/hooks/use-tasks";
+import { useNotes } from "@/hooks/use-notes";
+import { cn } from "@/lib/utils";
+
+function getGreeting(): string {
+  const hour = new Date().getHours();
+  if (hour < 5) return "Working late";
+  if (hour < 12) return "Good morning";
+  if (hour < 17) return "Good afternoon";
+  if (hour < 21) return "Good evening";
+  return "Good night";
+}
+
+const container = {
+  hidden: { opacity: 0 },
+  show: { opacity: 1, transition: { staggerChildren: 0.06 } },
+};
+const item = { hidden: { opacity: 0, y: 10 }, show: { opacity: 1, y: 0 } };
+
+export default function DashboardPage() {
+  const { tasks, isLoading: tasksLoading } = useTasks();
+  const { notes, isLoading: notesLoading } = useNotes();
+
+  const stats = useMemo(() => {
+    const activeTasks = tasks.filter((t) => t.status !== "Done").length;
+    const inProgress = tasks.filter((t) => t.status === "In Progress").length;
+    const done = tasks.filter((t) => t.status === "Done").length;
+    return [
+      { label: "Active tasks", value: activeTasks, icon: ListTodo, color: "text-primary" },
+      { label: "In progress", value: inProgress, icon: Clock, color: "text-amber-400" },
+      { label: "Completed", value: done, icon: CheckCircle2, color: "text-emerald-400" },
+      { label: "Notes", value: notes.length, icon: FileText, color: "text-blue-400" },
+    ];
+  }, [tasks, notes]);
+
+  const recentTasks = useMemo(
+    () => tasks.slice(0, 5),
+    [tasks]
+  );
+
+  const hubStats = useMemo(() => [
+    {
+      title: "Study Hub",
+      description: "Academic workflows, lecture notes, and exam prep.",
+      href: "/study",
+      icon: BookOpen,
+      color: "bg-blue-500/10 text-blue-400 ring-blue-500/20",
+      tasks: tasks.filter((t) => t.hub === "Study").length,
+    },
+    {
+      title: "Developer Hub",
+      description: "Code reviews, architecture, and sprint planning.",
+      href: "/developer",
+      icon: Code2,
+      color: "bg-purple-500/10 text-purple-400 ring-purple-500/20",
+      tasks: tasks.filter((t) => t.hub === "Developer").length,
+    },
+    {
+      title: "Business Hub",
+      description: "Product ideas, pitch decks, and growth experiments.",
+      href: "/business",
+      icon: Briefcase,
+      color: "bg-amber-500/10 text-amber-400 ring-amber-500/20",
+      tasks: tasks.filter((t) => t.hub === "Business").length,
+    },
+  ], [tasks]);
+
+  const isLoading = tasksLoading || notesLoading;
+
+  return (
+    <div className="mx-auto max-w-6xl space-y-8 p-6">
+      {/* Greeting */}
+      <motion.section
+        variants={container}
+        initial="hidden"
+        animate="show"
+        className="space-y-1"
+      >
+        <motion.div variants={item} className="flex items-center gap-2">
+          <h2 className="text-lg font-semibold tracking-tight text-foreground">
+            {getGreeting()} 👋
+          </h2>
+          {!isLoading && tasks.length === 0 && notes.length === 0 && (
+            <span className="text-[12px] text-muted-foreground">— Start by creating your first task or note!</span>
+          )}
+        </motion.div>
+        <motion.p variants={item} className="text-[13px] text-muted-foreground">
+          Your unified workspace for study, development, and business.{" "}
+          {!isLoading && (
+            <span className="text-foreground/70">
+              {tasks.length} task{tasks.length !== 1 ? "s" : ""} across {notes.length} note{notes.length !== 1 ? "s" : ""}.
+            </span>
+          )}
+        </motion.p>
+      </motion.section>
+
+      {/* Stats */}
+      <motion.section
+        variants={container}
+        initial="hidden"
+        animate="show"
+        className="grid grid-cols-2 gap-3 sm:grid-cols-4"
+      >
+        {stats.map((stat) => {
+          const Icon = stat.icon;
+          return (
+            <motion.div
+              key={stat.label}
+              variants={item}
+              className="rounded-lg border border-white/[0.06] bg-white/[0.02] px-4 py-3 transition-colors hover:bg-white/[0.03]"
+            >
+              <div className="flex items-center justify-between mb-2">
+                <p className="text-[11px] text-muted-foreground">{stat.label}</p>
+                <Icon className={cn("size-3.5", stat.color)} />
+              </div>
+              <p className="text-xl font-semibold tracking-tight">
+                {isLoading ? (
+                  <span className="inline-block h-6 w-8 animate-pulse rounded bg-white/[0.06]" />
+                ) : (
+                  stat.value
+                )}
+              </p>
+            </motion.div>
+          );
+        })}
+      </motion.section>
+
+      {/* Hub cards */}
+      <motion.section
+        variants={container}
+        initial="hidden"
+        animate="show"
+        className="space-y-3"
+      >
+        <motion.div variants={item} className="flex items-center justify-between">
+          <h3 className="text-[13px] font-medium text-foreground">Hubs</h3>
+          <div className="flex items-center gap-1 text-[11px] text-muted-foreground">
+            <TrendingUp className="size-3" />
+            Live data
+          </div>
+        </motion.div>
+        <div className="grid gap-3 md:grid-cols-3">
+          {hubStats.map((hub) => (
+            <motion.div key={hub.href} variants={item}>
+              <Link
+                href={hub.href}
+                className="group block rounded-lg border border-white/[0.06] bg-white/[0.02] p-4 transition-colors hover:border-white/[0.1] hover:bg-white/[0.04]"
+              >
+                <div className="flex items-start justify-between">
+                  <div className={cn("flex size-8 items-center justify-center rounded-md ring-1", hub.color)}>
+                    <hub.icon className="size-4" />
+                  </div>
+                  <Badge variant="secondary" className="text-[10px]">
+                    {isLoading ? "…" : `${hub.tasks} task${hub.tasks !== 1 ? "s" : ""}`}
+                  </Badge>
+                </div>
+                <h4 className="mt-3 text-[13px] font-medium text-foreground">{hub.title}</h4>
+                <p className="mt-1 text-[12px] leading-relaxed text-muted-foreground">
+                  {hub.description}
+                </p>
+                <span className="mt-3 inline-flex items-center gap-1 text-[12px] text-primary opacity-0 transition-opacity group-hover:opacity-100">
+                  Open hub <ArrowRight className="size-3" />
+                </span>
+              </Link>
+            </motion.div>
+          ))}
+        </div>
+      </motion.section>
+
+      {/* Recent tasks */}
+      <motion.section
+        variants={container}
+        initial="hidden"
+        animate="show"
+        className="space-y-3"
+      >
+        <motion.div variants={item} className="flex items-center justify-between">
+          <h3 className="text-[13px] font-medium text-foreground">Recent tasks</h3>
+          <Link
+            href="/tasks"
+            className="inline-flex h-7 items-center gap-1 rounded-lg px-2.5 text-[12px] text-muted-foreground transition-colors hover:bg-white/[0.04] hover:text-foreground"
+          >
+            View all <ArrowRight className="size-3" />
+          </Link>
+        </motion.div>
+
+        <motion.div
+          variants={item}
+          className="divide-y divide-white/[0.06] rounded-lg border border-white/[0.06] bg-white/[0.02]"
+        >
+          {isLoading ? (
+            Array.from({ length: 3 }).map((_, i) => (
+              <div key={i} className="flex items-center gap-4 px-4 py-3">
+                <div className="h-3 w-3 animate-pulse rounded bg-white/[0.06]" />
+                <div className="h-3 flex-1 animate-pulse rounded bg-white/[0.06]" />
+                <div className="h-3 w-16 animate-pulse rounded bg-white/[0.06]" />
+              </div>
+            ))
+          ) : recentTasks.length > 0 ? (
+            recentTasks.map((task) => (
+              <Link
+                key={task.id}
+                href="/tasks"
+                className="flex items-center justify-between gap-4 px-4 py-3 transition-colors hover:bg-white/[0.02]"
+              >
+                <div className="flex min-w-0 items-center gap-3">
+                  <ListTodo className="size-3.5 shrink-0 text-muted-foreground" />
+                  <span className="truncate text-[13px]">{task.title}</span>
+                </div>
+                <div className="flex shrink-0 items-center gap-2">
+                  <Badge variant="outline" className="text-[10px] font-normal">
+                    {task.hub}
+                  </Badge>
+                  <span className="text-[11px] text-muted-foreground">{task.status}</span>
+                </div>
+              </Link>
+            ))
+          ) : (
+            <div className="px-4 py-8 text-center text-[13px] text-muted-foreground">
+              No tasks yet — press <kbd className="rounded border border-white/[0.1] bg-white/[0.05] px-1.5 py-0.5 font-mono text-[11px]">N</kbd> to create one
+            </div>
+          )}
+        </motion.div>
+      </motion.section>
+
+      {/* AI promo */}
+      <motion.section
+        variants={item}
+        initial="hidden"
+        animate="show"
+        className="rounded-lg border border-primary/20 bg-primary/5 p-4"
+      >
+        <div className="flex items-start gap-3">
+          <div className="flex size-8 shrink-0 items-center justify-center rounded-md bg-primary/15">
+            <Sparkles className="size-4 text-primary" />
+          </div>
+          <div className="flex-1">
+            <h4 className="text-[13px] font-medium">Local AI ready</h4>
+            <p className="mt-0.5 text-[12px] text-muted-foreground">
+              Connect Ollama to get coding help, study verification, and brainstorming — all running locally.
+            </p>
+          </div>
+          <Link
+            href="/ai"
+            className="inline-flex h-7 shrink-0 items-center rounded-lg bg-primary px-3 text-[12px] font-medium text-primary-foreground hover:bg-primary/80"
+          >
+            Open AI
+          </Link>
+        </div>
+      </motion.section>
+    </div>
+  );
+}

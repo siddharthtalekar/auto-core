@@ -1,5 +1,7 @@
 # See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
 
+# ─── Frontend ────────────────────────────────────────────────────────────────
+
 # dependencies
 /node_modules
 /.pnp
@@ -23,6 +25,7 @@
 # misc
 .DS_Store
 *.pem
+Thumbs.db
 
 # debug
 npm-debug.log*
@@ -30,12 +33,72 @@ yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
 
-# env files (can opt-in for committing if needed)
-.env*
+# env files
+.env
+.env.*
+!.env.example
 
-# vercel
+# vercel / other deploy
 .vercel
 
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# temp / scratch files
+build_output.txt
+
+# ─── Backend ─────────────────────────────────────────────────────────────────
+
+# Python virtual environment
+backend/venv/
+backend/.venv/
+
+# Python cache
+__pycache__/
+*.py[cod]
+*$py.class
+*.pyo
+*.pyd
+.Python
+
+# Python eggs / dist
+*.egg
+*.egg-info/
+dist/
+build/
+eggs/
+parts/
+var/
+sdist/
+wheels/
+pip-wheel-metadata/
+share/python-wheels/
+.installed.cfg
+
+# Pytest
+.pytest_cache/
+htmlcov/
+.coverage
+.coverage.*
+
+# mypy / pyright
+.mypy_cache/
+.dmypy.json
+dmypy.json
+
+# ─── Database ────────────────────────────────────────────────────────────────
+
+# SQLite databases (local data — not committed)
+*.db
+*.sqlite
+*.sqlite3
+data/
+
+# ─── IDE / Editor ────────────────────────────────────────────────────────────
+
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
