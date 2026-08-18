@@ -1,9 +1,9 @@
-import { AppShell } from "@/components/layout/app-shell";
+import { Desktop } from "@/components/os/desktop";
 
 export default function AppLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  return <AppShell>{children}</AppShell>;
+  return <Desktop>{children}</Desktop>;
 }
