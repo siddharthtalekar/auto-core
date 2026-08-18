@@ -16,7 +16,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   sidebarCollapsed: false,
   wallpaper: "mesh",
   ollamaBaseUrl: "http://localhost:11434",
-  defaultModel: "llama3.1:8b",
+  defaultModel: "llama3.1",
 };
 
 export const ACCENT_COLORS: { value: AccentColor; label: string; class: string }[] = [
@@ -27,7 +27,7 @@ export const ACCENT_COLORS: { value: AccentColor; label: string; class: string }
 ];
 
 export const AVAILABLE_MODELS = [
-  { value: "llama3.1:8b", label: "Llama 3.1 8B" },
+  { value: "llama3.1", label: "Llama 3.1 8B" },
   { value: "gemma3:12b", label: "Gemma 3 12B" },
   { value: "mistral:7b", label: "Mistral 7B" },
   { value: "deepseek-r1:7b", label: "DeepSeek R1 7B" },

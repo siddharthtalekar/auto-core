@@ -17,7 +17,7 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Personal OS — Second Brain",
+  title: "Auto-Core — Second Brain",
   description:
     "Unified workspace for academic studies, software development, and entrepreneurial projects.",
 };

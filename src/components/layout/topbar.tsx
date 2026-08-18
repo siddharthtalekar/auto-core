@@ -12,7 +12,7 @@ function getPageTitle(pathname: string): string {
   const match = allNav.find((item) =>
     item.href === "/" ? pathname === "/" : pathname.startsWith(item.href)
   );
-  return match?.title ?? "Personal OS";
+  return match?.title ?? "Auto-Core";
 }
 
 export function Topbar() {

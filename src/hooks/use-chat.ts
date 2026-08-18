@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useCallback, useRef } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 
 export interface ChatMessage {
   id: string;
@@ -21,6 +22,7 @@ export function useChat({ hub = "Study", model = "llama3.1:8b" }: UseChatOptions
   const [isStreaming, setIsStreaming] = useState(false);
   const [conversationId, setConversationId] = useState<string | null>(null);
   const abortControllerRef = useRef<AbortController | null>(null);
+  const queryClient = useQueryClient();
 
   const sendMessage = useCallback(
     async (userContent: string, attachedContext?: string) => {
@@ -99,6 +101,13 @@ export function useChat({ hub = "Study", model = "llama3.1:8b" }: UseChatOptions
               }
               if (data.done && data.conversation_id) {
                 setConversationId(data.conversation_id);
+              }
+              if (data.tool_event) {
+                if (data.tool_event === "task_created") {
+                  queryClient.invalidateQueries({ queryKey: ["tasks"] });
+                } else if (data.tool_event === "note_created") {
+                  queryClient.invalidateQueries({ queryKey: ["notes"] });
+                }
               }
               if (data.error) {
                 setMessages((prev) =>

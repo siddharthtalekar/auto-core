@@ -24,6 +24,7 @@ import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { useNotes } from "@/hooks/use-notes";
 import { NoteType } from "@/lib/api/types";
+import { CodeEditor } from "@/components/notes/code-editor";
 
 const TYPE_CONFIG: Record<NoteType, { icon: React.ElementType; label: string; color: string }> = {
   snippet: { icon: FileCode, label: "Snippet", color: "text-purple-400 bg-purple-500/10 border-purple-500/20" },
@@ -274,8 +275,9 @@ export default function NotesPage() {
               </div>
 
               {/* Edit / Preview toggle */}
-              <div className="flex items-center gap-1 rounded-lg border border-white/[0.06] bg-white/[0.02] p-1">
-                <button
+              {selected.type !== "snippet" && (
+                <div className="flex items-center gap-1 rounded-lg border border-white/[0.06] bg-white/[0.02] p-1">
+                  <button
                   onClick={() => setViewMode("edit")}
                   className={cn(
                     "flex items-center gap-1.5 rounded-md px-2.5 py-1 text-[11px] font-medium transition-all",
@@ -300,6 +302,7 @@ export default function NotesPage() {
                   Preview
                 </button>
               </div>
+              )}
 
               {/* Delete */}
               <Button
@@ -315,8 +318,16 @@ export default function NotesPage() {
 
             {/* Content area */}
             <div className="flex-1 overflow-auto">
-              <AnimatePresence mode="wait">
-                {viewMode === "edit" ? (
+              {selected.type === "snippet" ? (
+                <CodeEditor
+                  key={selected.id}
+                  initialContent={localContent}
+                  title={selected.title}
+                  onChange={handleContentChange}
+                />
+              ) : (
+                <AnimatePresence mode="wait">
+                  {viewMode === "edit" ? (
                   <motion.div
                     key="edit"
                     initial={{ opacity: 0 }}
@@ -366,6 +377,7 @@ export default function NotesPage() {
                   </motion.div>
                 )}
               </AnimatePresence>
+              )}
             </div>
           </>
         ) : (

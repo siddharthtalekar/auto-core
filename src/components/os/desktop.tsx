@@ -10,7 +10,6 @@ import { Spotlight } from "./spotlight";
 import { useWindowManager } from "@/hooks/use-window-manager";
 import { PATHNAME_TO_APP } from "./app-registry";
 import { AppRenderer } from "./app-renderer";
-import { DesktopIcons } from "./desktop-icons";
 import { DesktopContextMenu } from "./desktop-context-menu";
 
 import { CommandPalette } from "@/components/layout/command-palette";
@@ -94,7 +93,6 @@ export function Desktop({ children }: DesktopProps) {
     >
       <DesktopBackground />
       <MenuBar />
-      <DesktopIcons />
       <DesktopContextMenu />
       {/* Windows Layer */}
       <div className="absolute inset-0 z-10 pointer-events-none">

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useCallback } from "react";
+import { useEffect, useRef } from "react";
 
 type KeyCombo = string; // e.g. "ctrl+k", "?", "Escape", "n"
 
@@ -24,7 +24,11 @@ export function useKeyboardShortcut(
 ) {
   const { enabled = true, ignoreInputs = true } = options ?? {};
 
-  const stableHandler = useCallback(handler, [handler]);
+  const stableHandlerRef = useRef(handler);
+  
+  useEffect(() => {
+    stableHandlerRef.current = handler;
+  }, [handler]);
 
   useEffect(() => {
     if (!enabled) return;
@@ -35,7 +39,8 @@ export function useKeyboardShortcut(
         if (
           target.tagName === "INPUT" ||
           target.tagName === "TEXTAREA" ||
-          target.isContentEditable
+          target.isContentEditable ||
+          target.closest?.(".monaco-editor")
         ) {
           return;
         }
@@ -44,11 +49,11 @@ export function useKeyboardShortcut(
       const pressed = normalizeKey(event);
       if (pressed === combo.toLowerCase()) {
         event.preventDefault();
-        stableHandler(event);
+        stableHandlerRef.current(event);
       }
     };
 
     document.addEventListener("keydown", onKeyDown);
     return () => document.removeEventListener("keydown", onKeyDown);
-  }, [combo, stableHandler, enabled, ignoreInputs]);
+  }, [combo, enabled, ignoreInputs]);
 }

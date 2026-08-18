@@ -89,7 +89,7 @@ export default function SettingsPage() {
         </div>
         <div>
           <h2 className="text-lg font-semibold tracking-tight">Settings</h2>
-          <p className="text-[13px] text-muted-foreground">Manage your Personal OS preferences.</p>
+          <p className="text-[13px] text-muted-foreground">Manage your Auto-Core preferences.</p>
         </div>
       </motion.div>
 
@@ -200,7 +200,7 @@ export default function SettingsPage() {
 
         {/* About */}
         <Section title="About" icon={Info}>
-          <Row label="App Version" description="Personal OS">
+          <Row label="App Version" description="Auto-Core">
             <span className="rounded-md border border-white/[0.06] bg-white/[0.02] px-2 py-0.5 text-[11px] text-muted-foreground">
               v0.1.0
             </span>

@@ -64,7 +64,7 @@ export function MenuBar() {
   }, []);
 
   const focusedWindow = windows.find((w) => w.id === focusedWindowId);
-  const focusedAppName = focusedWindow ? APP_REGISTRY[focusedWindow.appId]?.title : "Personal OS";
+  const focusedAppName = focusedWindow ? APP_REGISTRY[focusedWindow.appId]?.title : "Auto-Core";
 
   const renderBatteryIcon = () => {
     if (batteryLevel === null) return <BatteryMedium className="size-4" />;
