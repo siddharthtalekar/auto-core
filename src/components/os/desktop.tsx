@@ -9,6 +9,9 @@ import { Window } from "./window";
 import { Spotlight } from "./spotlight";
 import { useWindowManager } from "@/hooks/use-window-manager";
 import { PATHNAME_TO_APP } from "./app-registry";
+import { AppRenderer } from "./app-renderer";
+import { DesktopIcons } from "./desktop-icons";
+import { DesktopContextMenu } from "./desktop-context-menu";
 
 interface DesktopProps {
   children: React.ReactNode; // The actual page content driven by Next.js router
@@ -58,30 +61,15 @@ export function Desktop({ children }: DesktopProps) {
     >
       <DesktopBackground />
       <MenuBar />
-      
+      <DesktopIcons />
+      <DesktopContextMenu />
       {/* Windows Layer */}
       <div className="absolute inset-0 z-10 pointer-events-none">
         {windows.map((win) => {
-          // IMPORTANT: If this window's app is the currently active route,
-          // render the Next.js `children` inside it.
-          // Otherwise, render nothing (or a frozen snapshot if we had one).
-          // For a true OS feel without iframes, we can only render the ACTIVE route's DOM.
-          // So non-active windows will just show a placeholder, or we force the router to sync.
-          
-          const isRouteActive = PATHNAME_TO_APP[pathname] === win.appId;
-
           return (
             <div key={win.id} className="pointer-events-auto">
               <Window windowState={win}>
-                {isRouteActive ? (
-                  <div className="h-full w-full overflow-auto text-foreground select-text">
-                    {children}
-                  </div>
-                ) : (
-                  <div className="flex h-full w-full items-center justify-center bg-black/40 text-white/50 backdrop-blur-sm cursor-pointer" onClick={() => router.push(Object.keys(PATHNAME_TO_APP).find(k => PATHNAME_TO_APP[k] === win.appId) || "/")}>
-                    Click to load {win.appId}...
-                  </div>
-                )}
+                <AppRenderer appId={win.appId} />
               </Window>
             </div>
           );
