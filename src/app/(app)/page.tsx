@@ -20,6 +20,7 @@ import { Badge } from "@/components/ui/badge";
 import { useTasks } from "@/hooks/use-tasks";
 import { useNotes } from "@/hooks/use-notes";
 import { cn } from "@/lib/utils";
+import { useWindowManager } from "@/hooks/use-window-manager";
 
 function getGreeting(): string {
   const hour = new Date().getHours();
@@ -39,6 +40,7 @@ const item = { hidden: { opacity: 0, y: 10 }, show: { opacity: 1, y: 0 } };
 export default function DashboardPage() {
   const { tasks, isLoading: tasksLoading } = useTasks();
   const { notes, isLoading: notesLoading } = useNotes();
+  const { openApp } = useWindowManager();
 
   const stats = useMemo(() => {
     const activeTasks = tasks.filter((t) => t.status !== "Done").length;
@@ -61,7 +63,7 @@ export default function DashboardPage() {
     {
       title: "Study Hub",
       description: "Academic workflows, lecture notes, and exam prep.",
-      href: "/study",
+      appId: "study",
       icon: BookOpen,
       color: "bg-blue-500/10 text-blue-400 ring-blue-500/20",
       tasks: tasks.filter((t) => t.hub === "Study").length,
@@ -69,7 +71,7 @@ export default function DashboardPage() {
     {
       title: "Developer Hub",
       description: "Code reviews, architecture, and sprint planning.",
-      href: "/developer",
+      appId: "developer",
       icon: Code2,
       color: "bg-purple-500/10 text-purple-400 ring-purple-500/20",
       tasks: tasks.filter((t) => t.hub === "Developer").length,
@@ -77,7 +79,7 @@ export default function DashboardPage() {
     {
       title: "Business Hub",
       description: "Product ideas, pitch decks, and growth experiments.",
-      href: "/business",
+      appId: "business",
       icon: Briefcase,
       color: "bg-amber-500/10 text-amber-400 ring-amber-500/20",
       tasks: tasks.filter((t) => t.hub === "Business").length,
@@ -160,10 +162,10 @@ export default function DashboardPage() {
         </motion.div>
         <div className="grid gap-3 md:grid-cols-3">
           {hubStats.map((hub) => (
-            <motion.div key={hub.href} variants={item}>
-              <Link
-                href={hub.href}
-                className="group block rounded-lg border border-white/[0.06] bg-white/[0.02] p-4 transition-colors hover:border-white/[0.1] hover:bg-white/[0.04]"
+            <motion.div key={hub.appId} variants={item}>
+              <button
+                onClick={() => openApp(hub.appId)}
+                className="group block rounded-lg border border-white/[0.06] bg-white/[0.02] p-4 transition-colors hover:border-white/[0.1] hover:bg-white/[0.04] text-left w-full"
               >
                 <div className="flex items-start justify-between">
                   <div className={cn("flex size-8 items-center justify-center rounded-md ring-1", hub.color)}>
@@ -180,7 +182,7 @@ export default function DashboardPage() {
                 <span className="mt-3 inline-flex items-center gap-1 text-[12px] text-primary opacity-0 transition-opacity group-hover:opacity-100">
                   Open hub <ArrowRight className="size-3" />
                 </span>
-              </Link>
+              </button>
             </motion.div>
           ))}
         </div>
@@ -195,12 +197,12 @@ export default function DashboardPage() {
       >
         <motion.div variants={item} className="flex items-center justify-between">
           <h3 className="text-[13px] font-medium text-foreground">Recent tasks</h3>
-          <Link
-            href="/tasks"
+          <button
+            onClick={() => openApp("tasks")}
             className="inline-flex h-7 items-center gap-1 rounded-lg px-2.5 text-[12px] text-muted-foreground transition-colors hover:bg-white/[0.04] hover:text-foreground"
           >
             View all <ArrowRight className="size-3" />
-          </Link>
+          </button>
         </motion.div>
 
         <motion.div
@@ -217,10 +219,10 @@ export default function DashboardPage() {
             ))
           ) : recentTasks.length > 0 ? (
             recentTasks.map((task) => (
-              <Link
+              <button
                 key={task.id}
-                href="/tasks"
-                className="flex items-center justify-between gap-4 px-4 py-3 transition-colors hover:bg-white/[0.02]"
+                onClick={() => openApp("tasks")}
+                className="flex items-center justify-between gap-4 px-4 py-3 transition-colors hover:bg-white/[0.02] w-full text-left"
               >
                 <div className="flex min-w-0 items-center gap-3">
                   <ListTodo className="size-3.5 shrink-0 text-muted-foreground" />
@@ -232,7 +234,7 @@ export default function DashboardPage() {
                   </Badge>
                   <span className="text-[11px] text-muted-foreground">{task.status}</span>
                 </div>
-              </Link>
+              </button>
             ))
           ) : (
             <div className="px-4 py-8 text-center text-[13px] text-muted-foreground">
@@ -259,12 +261,12 @@ export default function DashboardPage() {
               Connect Ollama to get coding help, study verification, and brainstorming — all running locally.
             </p>
           </div>
-          <Link
-            href="/ai"
+          <button
+            onClick={() => openApp("ai")}
             className="inline-flex h-7 shrink-0 items-center rounded-lg bg-primary px-3 text-[12px] font-medium text-primary-foreground hover:bg-primary/80"
           >
             Open AI
-          </Link>
+          </button>
         </div>
       </motion.section>
     </div>

@@ -2,9 +2,20 @@
 
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { ThemeProvider } from "next-themes";
 import { WindowManagerProvider } from "@/hooks/use-window-manager";
+import { useSettings } from "@/hooks/use-settings";
+
+function ThemeApplier() {
+  const { settings } = useSettings();
+  
+  useEffect(() => {
+    document.documentElement.setAttribute("data-theme", settings.accentColor);
+  }, [settings.accentColor]);
+
+  return null;
+}
 
 export function AppProviders({ children }: { children: React.ReactNode }) {
   const [queryClient] = useState(
@@ -22,6 +33,7 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
   return (
     <QueryClientProvider client={queryClient}>
       <ThemeProvider attribute="class" defaultTheme="dark" forcedTheme="dark">
+        <ThemeApplier />
         <WindowManagerProvider>
           <TooltipProvider delay={0}>{children}</TooltipProvider>
         </WindowManagerProvider>

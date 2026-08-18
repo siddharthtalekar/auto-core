@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useState, useCallback, useEffect, useRef } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { DesktopBackground } from "./desktop-background";
 import { MenuBar } from "./menu-bar";
@@ -13,6 +13,12 @@ import { AppRenderer } from "./app-renderer";
 import { DesktopIcons } from "./desktop-icons";
 import { DesktopContextMenu } from "./desktop-context-menu";
 
+import { CommandPalette } from "@/components/layout/command-palette";
+import { CreateTaskModal } from "@/components/tasks/create-task-modal";
+import { ShortcutsOverlay } from "@/components/shortcuts-overlay";
+import { useKeyboardShortcut } from "@/hooks/use-keyboard-shortcut";
+import { useNotes } from "@/hooks/use-notes";
+
 interface DesktopProps {
   children: React.ReactNode; // The actual page content driven by Next.js router
 }
@@ -21,9 +27,36 @@ export function Desktop({ children }: DesktopProps) {
   const { windows, focusWindow, openApp, focusedWindowId } = useWindowManager();
   const pathname = usePathname();
   const router = useRouter();
+  const { createNote } = useNotes();
   
+  const [createTaskOpen, setCreateTaskOpen] = useState(false);
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
+
   // Track previous pathname to detect route changes
   const prevPathnameRef = useRef(pathname);
+
+  // --- Keyboard Shortcuts ---
+  // N — new task (from anywhere, not in inputs)
+  useKeyboardShortcut("n", useCallback(() => setCreateTaskOpen(true), []), { ignoreInputs: true });
+
+  // M — new note
+  useKeyboardShortcut(
+    "m",
+    useCallback(async () => {
+      await createNote({ title: "New Note", type: "idea", content: "" });
+      openApp("notes"); // Changed from router.push
+    }, [createNote, openApp]),
+    { ignoreInputs: true }
+  );
+
+  // ? — shortcuts overlay
+  useKeyboardShortcut("?", useCallback(() => setShortcutsOpen((v) => !v), []), { ignoreInputs: true });
+
+  // 1–4 — navigation shortcuts mapped to OS apps
+  useKeyboardShortcut("1", useCallback(() => openApp("dashboard"), [openApp]), { ignoreInputs: true });
+  useKeyboardShortcut("2", useCallback(() => openApp("tasks"), [openApp]), { ignoreInputs: true });
+  useKeyboardShortcut("3", useCallback(() => openApp("notes"), [openApp]), { ignoreInputs: true });
+  useKeyboardShortcut("4", useCallback(() => openApp("ai"), [openApp]), { ignoreInputs: true });
 
   // 1. Auto-open app based on URL deep link
   useEffect(() => {
@@ -78,6 +111,11 @@ export function Desktop({ children }: DesktopProps) {
 
       <Dock />
       <Spotlight />
+
+      {/* Global overlays */}
+      <CommandPalette onNewTask={() => setCreateTaskOpen(true)} />
+      <CreateTaskModal open={createTaskOpen} onClose={() => setCreateTaskOpen(false)} />
+      <ShortcutsOverlay open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
     </div>
   );
 }

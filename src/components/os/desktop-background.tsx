@@ -2,58 +2,79 @@
 
 import { memo } from "react";
 import { motion } from "framer-motion";
+import { useSettings } from "@/hooks/use-settings";
 
 export const DesktopBackground = memo(function DesktopBackground() {
+  const { settings } = useSettings();
+
+  const renderBackground = () => {
+    switch (settings.wallpaper) {
+      case "solid":
+        return <div className="absolute inset-0 bg-[#0A0512]" />;
+      case "ocean":
+        return (
+          <div className="absolute inset-0 bg-gradient-to-br from-blue-900 via-indigo-950 to-slate-900" />
+        );
+      case "sunset":
+        return (
+          <div className="absolute inset-0 bg-gradient-to-tr from-fuchsia-900 via-rose-950 to-[#0A0512]" />
+        );
+      case "mesh":
+      default:
+        return (
+          <div className="absolute inset-0 bg-[#0A0512]">
+            <motion.div
+              animate={{
+                scale: [1, 1.1, 1],
+                x: [0, 50, 0],
+                y: [0, 30, 0],
+              }}
+              transition={{
+                duration: 20,
+                repeat: Infinity,
+                repeatType: "reverse",
+                ease: "easeInOut",
+              }}
+              className="absolute -left-[20%] -top-[20%] h-[60%] w-[60%] rounded-full bg-purple-900/10 blur-[120px]"
+            />
+            <motion.div
+              animate={{
+                scale: [1, 1.2, 1],
+                x: [0, -40, 0],
+                y: [0, 50, 0],
+              }}
+              transition={{
+                duration: 25,
+                repeat: Infinity,
+                repeatType: "reverse",
+                ease: "easeInOut",
+                delay: 2,
+              }}
+              className="absolute -right-[10%] top-[20%] h-[50%] w-[50%] rounded-full bg-indigo-900/10 blur-[120px]"
+            />
+            <motion.div
+              animate={{
+                scale: [1, 1.15, 1],
+                x: [0, 30, 0],
+                y: [0, -40, 0],
+              }}
+              transition={{
+                duration: 22,
+                repeat: Infinity,
+                repeatType: "reverse",
+                ease: "easeInOut",
+                delay: 5,
+              }}
+              className="absolute -bottom-[20%] left-[20%] h-[60%] w-[60%] rounded-full bg-fuchsia-900/10 blur-[120px]"
+            />
+          </div>
+        );
+    }
+  };
+
   return (
-    <div className="pointer-events-none fixed inset-0 -z-10 overflow-hidden bg-[#0A0512]">
-      {/* 
-        Subtle mesh gradient using radial gradients.
-        We use framer-motion for a very slow, ambient drift.
-      */}
-      <motion.div
-        animate={{
-          scale: [1, 1.1, 1],
-          x: [0, 50, 0],
-          y: [0, 30, 0],
-        }}
-        transition={{
-          duration: 20,
-          repeat: Infinity,
-          repeatType: "reverse",
-          ease: "easeInOut",
-        }}
-        className="absolute -left-[20%] -top-[20%] h-[60%] w-[60%] rounded-full bg-purple-900/10 blur-[120px]"
-      />
-      <motion.div
-        animate={{
-          scale: [1, 1.2, 1],
-          x: [0, -40, 0],
-          y: [0, 50, 0],
-        }}
-        transition={{
-          duration: 25,
-          repeat: Infinity,
-          repeatType: "reverse",
-          ease: "easeInOut",
-          delay: 2,
-        }}
-        className="absolute -right-[10%] top-[20%] h-[50%] w-[50%] rounded-full bg-indigo-900/10 blur-[120px]"
-      />
-      <motion.div
-        animate={{
-          scale: [1, 1.15, 1],
-          x: [0, 30, 0],
-          y: [0, -40, 0],
-        }}
-        transition={{
-          duration: 22,
-          repeat: Infinity,
-          repeatType: "reverse",
-          ease: "easeInOut",
-          delay: 5,
-        }}
-        className="absolute -bottom-[20%] left-[20%] h-[60%] w-[60%] rounded-full bg-fuchsia-900/10 blur-[120px]"
-      />
+    <div className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
+      {renderBackground()}
 
       {/* Optional: subtle noise overlay for texture */}
       <div 

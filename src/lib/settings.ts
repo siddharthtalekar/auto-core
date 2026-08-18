@@ -5,6 +5,7 @@ export interface AppSettings {
   // Appearance
   accentColor: AccentColor;
   sidebarCollapsed: boolean;
+  wallpaper: string;
   // AI
   ollamaBaseUrl: string;
   defaultModel: string;
@@ -13,6 +14,7 @@ export interface AppSettings {
 export const DEFAULT_SETTINGS: AppSettings = {
   accentColor: "purple",
   sidebarCollapsed: false,
+  wallpaper: "mesh",
   ollamaBaseUrl: "http://localhost:11434",
   defaultModel: "llama3.1:8b",
 };

@@ -1,42 +1,72 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { X, Loader2, Plus } from "lucide-react";
+import { X, Loader2, Plus, Edit2, Trash2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useTasks } from "@/hooks/use-tasks";
-import { TaskHub, TaskPriority, TaskStatus } from "@/lib/api/types";
+import { Task, TaskHub, TaskPriority, TaskStatus } from "@/lib/api/types";
 import { cn } from "@/lib/utils";
 
 const HUBS: TaskHub[] = ["Study", "Developer", "Business"];
 const PRIORITIES: TaskPriority[] = ["Low", "Medium", "High"];
 const STATUSES: TaskStatus[] = ["Backlog", "Todo", "In Progress", "Done"];
 
-interface CreateTaskModalProps {
+export interface TaskModalProps {
   open: boolean;
   onClose: () => void;
   defaultHub?: TaskHub;
+  initialTask?: Task | null;
 }
 
-export function CreateTaskModal({ open, onClose, defaultHub = "Developer" }: CreateTaskModalProps) {
-  const { createTask } = useTasks();
+export function CreateTaskModal({ open, onClose, defaultHub = "Developer", initialTask }: TaskModalProps) {
+  const { createTask, updateTask, deleteTask } = useTasks();
   const [title, setTitle] = useState("");
   const [hub, setHub] = useState<TaskHub>(defaultHub);
   const [priority, setPriority] = useState<TaskPriority>("Medium");
   const [status, setStatus] = useState<TaskStatus>("Backlog");
   const [loading, setLoading] = useState(false);
 
+  useEffect(() => {
+    if (open) {
+      if (initialTask) {
+        setTitle(initialTask.title);
+        setHub(initialTask.hub);
+        setPriority(initialTask.priority);
+        setStatus(initialTask.status);
+      } else {
+        setTitle("");
+        setHub(defaultHub);
+        setPriority("Medium");
+        setStatus("Backlog");
+      }
+    }
+  }, [open, initialTask, defaultHub]);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!title.trim()) return;
     setLoading(true);
     try {
-      await createTask({ title: title.trim(), hub, priority, status });
-      setTitle("");
-      setPriority("Medium");
-      setStatus("Backlog");
+      if (initialTask) {
+        await updateTask({ id: initialTask.id, data: { title: title.trim(), hub, priority, status } });
+      } else {
+        await createTask({ title: title.trim(), hub, priority, status });
+      }
+      onClose();
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleDelete = async () => {
+    if (!initialTask) return;
+    if (!confirm("Are you sure you want to delete this task?")) return;
+    setLoading(true);
+    try {
+      await deleteTask(initialTask.id);
       onClose();
     } finally {
       setLoading(false);
@@ -52,7 +82,7 @@ export function CreateTaskModal({ open, onClose, defaultHub = "Developer" }: Cre
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm"
+            className="fixed inset-0 z-[400] bg-black/60 backdrop-blur-sm"
             onClick={onClose}
           />
 
@@ -62,16 +92,18 @@ export function CreateTaskModal({ open, onClose, defaultHub = "Developer" }: Cre
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.96, y: -8 }}
             transition={{ type: "spring", bounce: 0.1, duration: 0.3 }}
-            className="fixed left-1/2 top-1/2 z-50 w-full max-w-md -translate-x-1/2 -translate-y-1/2 rounded-xl border border-white/[0.08] bg-background p-6 shadow-2xl"
+            className="fixed left-1/2 top-1/2 z-[500] w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 rounded-xl border border-white/[0.08] bg-[#1C1C1E] p-6 shadow-2xl"
           >
             <div className="flex items-center justify-between mb-5">
               <div className="flex items-center gap-2">
                 <div className="flex size-7 items-center justify-center rounded-md bg-primary/15 ring-1 ring-primary/25">
-                  <Plus className="size-3.5 text-primary" />
+                  {initialTask ? <Edit2 className="size-3.5 text-primary" /> : <Plus className="size-3.5 text-primary" />}
                 </div>
-                <h2 className="text-[14px] font-semibold">New Task</h2>
+                <h2 className="text-[14px] font-semibold text-white/90">
+                  {initialTask ? "Edit Task" : "New Task"}
+                </h2>
               </div>
-              <Button variant="ghost" size="icon-sm" onClick={onClose}>
+              <Button variant="ghost" size="icon-sm" onClick={onClose} className="text-white/70 hover:text-white">
                 <X className="size-4" />
               </Button>
             </div>
@@ -79,7 +111,7 @@ export function CreateTaskModal({ open, onClose, defaultHub = "Developer" }: Cre
             <form onSubmit={handleSubmit} className="space-y-4">
               {/* Title */}
               <div className="space-y-1.5">
-                <label className="text-[11px] font-medium text-muted-foreground uppercase tracking-wider">
+                <label className="text-[11px] font-medium text-white/50 uppercase tracking-wider">
                   Title
                 </label>
                 <Input
@@ -87,13 +119,13 @@ export function CreateTaskModal({ open, onClose, defaultHub = "Developer" }: Cre
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
                   placeholder="What needs to be done?"
-                  className="h-9 border-white/[0.06] bg-white/[0.02] text-[13px]"
+                  className="h-9 border-white/[0.06] bg-black/20 text-[13px] text-white/90"
                 />
               </div>
 
               {/* Hub */}
               <div className="space-y-1.5">
-                <label className="text-[11px] font-medium text-muted-foreground uppercase tracking-wider">
+                <label className="text-[11px] font-medium text-white/50 uppercase tracking-wider">
                   Hub
                 </label>
                 <div className="flex gap-2">
@@ -105,8 +137,8 @@ export function CreateTaskModal({ open, onClose, defaultHub = "Developer" }: Cre
                       className={cn(
                         "flex-1 rounded-lg border py-2 text-[12px] font-medium transition-all",
                         hub === h
-                          ? "border-primary/40 bg-primary/10 text-primary"
-                          : "border-white/[0.06] bg-white/[0.02] text-muted-foreground hover:border-white/[0.1] hover:text-foreground"
+                          ? "border-primary/40 bg-primary/20 text-primary"
+                          : "border-white/[0.06] bg-black/20 text-white/50 hover:border-white/[0.1] hover:text-white/90"
                       )}
                     >
                       {h}
@@ -118,42 +150,56 @@ export function CreateTaskModal({ open, onClose, defaultHub = "Developer" }: Cre
               {/* Priority & Status */}
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1.5">
-                  <label className="text-[11px] font-medium text-muted-foreground uppercase tracking-wider">
+                  <label className="text-[11px] font-medium text-white/50 uppercase tracking-wider">
                     Priority
                   </label>
                   <select
                     value={priority}
                     onChange={(e) => setPriority(e.target.value as TaskPriority)}
-                    className="w-full rounded-lg border border-white/[0.06] bg-white/[0.02] px-3 py-2 text-[13px] text-foreground focus:outline-none focus:ring-1 focus:ring-primary/20"
+                    className="w-full rounded-lg border border-white/[0.06] bg-black/20 px-3 py-2 text-[13px] text-white/90 focus:outline-none focus:ring-1 focus:ring-primary/20"
                   >
                     {PRIORITIES.map((p) => (
-                      <option key={p} value={p} className="bg-background">{p}</option>
+                      <option key={p} value={p} className="bg-[#1C1C1E]">{p}</option>
                     ))}
                   </select>
                 </div>
                 <div className="space-y-1.5">
-                  <label className="text-[11px] font-medium text-muted-foreground uppercase tracking-wider">
+                  <label className="text-[11px] font-medium text-white/50 uppercase tracking-wider">
                     Status
                   </label>
                   <select
                     value={status}
                     onChange={(e) => setStatus(e.target.value as TaskStatus)}
-                    className="w-full rounded-lg border border-white/[0.06] bg-white/[0.02] px-3 py-2 text-[13px] text-foreground focus:outline-none focus:ring-1 focus:ring-primary/20"
+                    className="w-full rounded-lg border border-white/[0.06] bg-black/20 px-3 py-2 text-[13px] text-white/90 focus:outline-none focus:ring-1 focus:ring-primary/20"
                   >
                     {STATUSES.map((s) => (
-                      <option key={s} value={s} className="bg-background">{s}</option>
+                      <option key={s} value={s} className="bg-[#1C1C1E]">{s}</option>
                     ))}
                   </select>
                 </div>
               </div>
 
               {/* Actions */}
-              <div className="flex gap-2 pt-2">
+              <div className="flex items-center gap-2 pt-2">
+                {initialTask && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    className="text-red-400 hover:text-red-300 hover:bg-red-500/10 shrink-0 border border-white/5"
+                    onClick={handleDelete}
+                    disabled={loading}
+                    title="Delete task"
+                  >
+                    <Trash2 className="size-4" />
+                  </Button>
+                )}
                 <Button
                   type="button"
                   variant="outline"
-                  className="flex-1 border-white/[0.06] text-[13px]"
+                  className="flex-1 border-white/[0.06] bg-black/20 text-white/80 text-[13px] hover:bg-white/5 hover:text-white"
                   onClick={onClose}
+                  disabled={loading}
                 >
                   Cancel
                 </Button>
@@ -164,6 +210,8 @@ export function CreateTaskModal({ open, onClose, defaultHub = "Developer" }: Cre
                 >
                   {loading ? (
                     <Loader2 className="size-4 animate-spin" />
+                  ) : initialTask ? (
+                    "Save Changes"
                   ) : (
                     "Create Task"
                   )}

@@ -1,16 +1,21 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { Search } from "lucide-react";
+import { useEffect, useState, useMemo } from "react";
+import { Search, FileText, CheckSquare } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Input } from "@/components/ui/input";
 import { useWindowManager } from "@/hooks/use-window-manager";
 import { APP_REGISTRY } from "@/components/os/app-registry";
+import { useTasks } from "@/hooks/use-tasks";
+import { useNotes } from "@/hooks/use-notes";
 
 export function Spotlight() {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const { openApp } = useWindowManager();
+  
+  const { tasks } = useTasks();
+  const { notes } = useNotes();
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -27,10 +32,22 @@ export function Spotlight() {
     return () => document.removeEventListener("keydown", handleKeyDown);
   }, [open]);
 
-  // For now, simple app search in Spotlight.
-  // Full-text search for tasks/notes can be wired back in via the backend API.
   const apps = Object.values(APP_REGISTRY);
-  const filteredApps = apps.filter(app => app.title.toLowerCase().includes(query.toLowerCase()));
+  
+  const filteredApps = useMemo(() => {
+    if (!query) return [];
+    return apps.filter(app => app.title.toLowerCase().includes(query.toLowerCase()));
+  }, [query, apps]);
+
+  const filteredTasks = useMemo(() => {
+    if (!query) return [];
+    return tasks.filter(task => task.title.toLowerCase().includes(query.toLowerCase()));
+  }, [query, tasks]);
+
+  const filteredNotes = useMemo(() => {
+    if (!query) return [];
+    return notes.filter(note => note.title.toLowerCase().includes(query.toLowerCase()) || note.content.toLowerCase().includes(query.toLowerCase()));
+  }, [query, notes]);
 
   const handleOpenApp = (appId: string) => {
     openApp(appId);
@@ -38,10 +55,24 @@ export function Spotlight() {
     setQuery("");
   };
 
+  const handleOpenTask = (taskId: string) => {
+    openApp("tasks");
+    // Eventually we could dispatch an event to select the specific task
+    setOpen(false);
+    setQuery("");
+  };
+
+  const handleOpenNote = (noteId: string) => {
+    openApp("notes");
+    // Eventually we could dispatch an event to open the specific note
+    setOpen(false);
+    setQuery("");
+  };
+
   return (
     <AnimatePresence>
       {open && (
-        <div className="fixed inset-0 z-[200] flex items-center justify-center">
+        <div className="fixed inset-0 z-[200] flex items-center justify-center pointer-events-auto">
           {/* Backdrop blur */}
           <motion.div
             initial={{ opacity: 0 }}
@@ -72,24 +103,76 @@ export function Spotlight() {
 
             {query && (
               <div className="border-t border-white/[0.08] p-4 max-h-[60vh] overflow-y-auto">
-                <div className="text-[11px] font-semibold tracking-wider text-white/40 uppercase mb-3 px-2">Applications</div>
-                <div className="space-y-1">
-                  {filteredApps.map(app => (
-                    <button
-                      key={app.id}
-                      onClick={() => handleOpenApp(app.id)}
-                      className="w-full flex items-center gap-4 rounded-xl px-4 py-3 hover:bg-white/[0.08] transition-colors focus:bg-white/[0.08] outline-none"
-                    >
-                      <div className="flex size-10 items-center justify-center rounded-lg bg-white/[0.05] border border-white/10">
-                        <app.icon className="size-5 text-white/80" />
-                      </div>
-                      <span className="text-lg text-white/90">{app.title}</span>
-                    </button>
-                  ))}
-                  {filteredApps.length === 0 && (
-                    <div className="px-4 py-8 text-center text-white/40">No results found</div>
-                  )}
-                </div>
+                
+                {filteredApps.length > 0 && (
+                  <div className="mb-4">
+                    <div className="text-[11px] font-semibold tracking-wider text-white/40 uppercase mb-2 px-2">Applications</div>
+                    <div className="space-y-1">
+                      {filteredApps.map(app => (
+                        <button
+                          key={app.id}
+                          onClick={() => handleOpenApp(app.id)}
+                          className="w-full flex items-center gap-4 rounded-xl px-4 py-3 hover:bg-white/[0.08] transition-colors focus:bg-white/[0.08] outline-none"
+                        >
+                          <div className="flex size-10 items-center justify-center rounded-lg bg-white/[0.05] border border-white/10">
+                            <app.icon className="size-5 text-white/80" />
+                          </div>
+                          <span className="text-lg text-white/90">{app.title}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {filteredTasks.length > 0 && (
+                  <div className="mb-4">
+                    <div className="text-[11px] font-semibold tracking-wider text-white/40 uppercase mb-2 px-2">Tasks</div>
+                    <div className="space-y-1">
+                      {filteredTasks.map(task => (
+                        <button
+                          key={task.id}
+                          onClick={() => handleOpenTask(task.id)}
+                          className="w-full flex items-center gap-4 rounded-xl px-4 py-2 hover:bg-white/[0.08] transition-colors focus:bg-white/[0.08] outline-none"
+                        >
+                          <div className="flex size-8 items-center justify-center rounded-lg bg-blue-500/10 border border-blue-500/20">
+                            <CheckSquare className="size-4 text-blue-400" />
+                          </div>
+                          <div className="flex flex-col items-start">
+                            <span className="text-[14px] text-white/90">{task.title}</span>
+                            <span className="text-[11px] text-white/50">{task.hub} • {task.status}</span>
+                          </div>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {filteredNotes.length > 0 && (
+                  <div className="mb-4">
+                    <div className="text-[11px] font-semibold tracking-wider text-white/40 uppercase mb-2 px-2">Notes</div>
+                    <div className="space-y-1">
+                      {filteredNotes.map(note => (
+                        <button
+                          key={note.id}
+                          onClick={() => handleOpenNote(note.id)}
+                          className="w-full flex items-center gap-4 rounded-xl px-4 py-2 hover:bg-white/[0.08] transition-colors focus:bg-white/[0.08] outline-none"
+                        >
+                          <div className="flex size-8 items-center justify-center rounded-lg bg-emerald-500/10 border border-emerald-500/20">
+                            <FileText className="size-4 text-emerald-400" />
+                          </div>
+                          <div className="flex flex-col items-start text-left">
+                            <span className="text-[14px] text-white/90">{note.title}</span>
+                            <span className="text-[11px] text-white/50 truncate w-[400px]">{note.content.substring(0, 80)}...</span>
+                          </div>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {filteredApps.length === 0 && filteredTasks.length === 0 && filteredNotes.length === 0 && (
+                  <div className="px-4 py-8 text-center text-white/40">No results found</div>
+                )}
               </div>
             )}
           </motion.div>

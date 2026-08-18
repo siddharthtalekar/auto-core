@@ -43,7 +43,8 @@ export function DesktopContextMenu() {
         <button 
           className="flex items-center gap-2 rounded-md px-3 py-1.5 hover:bg-blue-500 hover:text-white transition-colors"
           onClick={() => {
-             // For now just show a toast or nothing
+             document.dispatchEvent(new CustomEvent("create-desktop-folder"));
+             setPosition(null);
           }}
         >
           <FolderPlus className="size-4 opacity-70" />
@@ -52,7 +53,7 @@ export function DesktopContextMenu() {
         <div className="my-1 h-px bg-white/10" />
         <button 
           className="flex items-center gap-2 rounded-md px-3 py-1.5 hover:bg-blue-500 hover:text-white transition-colors"
-          onClick={() => openApp("settings")}
+          onClick={() => { openApp("settings"); setPosition(null); }}
         >
           <Settings className="size-4 opacity-70" />
           Change Wallpaper...
@@ -67,6 +68,11 @@ export function DesktopContextMenu() {
         <div className="my-1 h-px bg-white/10" />
         <button 
           className="flex items-center gap-2 rounded-md px-3 py-1.5 text-red-400 hover:bg-red-500 hover:text-white transition-colors"
+          onClick={() => {
+            // Fake logout for now
+            setPosition(null);
+            alert("Logged out successfully");
+          }}
         >
           <LogOut className="size-4 opacity-70" />
           Log Out

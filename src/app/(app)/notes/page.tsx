@@ -78,8 +78,11 @@ export default function NotesPage() {
     }
   }, [editingTitle]);
 
-  const handleCreateNote = () => {
-    createNote({ title: `Note ${new Date().toLocaleDateString()}`, type: "idea", content: "" });
+  const handleCreateNote = async () => {
+    const newNote = await createNote({ title: `Note ${new Date().toLocaleDateString()}`, type: "idea", content: "" });
+    if (newNote && newNote.id) {
+      setSelectedId(newNote.id);
+    }
   };
 
   const handleContentChange = (val: string) => {

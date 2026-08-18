@@ -114,6 +114,19 @@ export default function SettingsPage() {
               ))}
             </div>
           </Row>
+
+          <Row label="Wallpaper" description="Desktop background style">
+            <select
+              value={settings.wallpaper}
+              onChange={(e) => updateSettings({ wallpaper: e.target.value })}
+              className="h-7 rounded-md border border-white/[0.06] bg-white/[0.02] px-2.5 text-[12px] text-foreground focus:outline-none w-32"
+            >
+              <option value="mesh" className="bg-background">Mesh Gradient</option>
+              <option value="solid" className="bg-background">Solid Dark</option>
+              <option value="ocean" className="bg-background">Deep Ocean</option>
+              <option value="sunset" className="bg-background">Neon Sunset</option>
+            </select>
+          </Row>
         </Section>
 
         {/* AI */}

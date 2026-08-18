@@ -68,7 +68,10 @@ export function Window({ windowState, children }: WindowProps) {
   return (
     <motion.div
       ref={windowRef}
-      onPointerDown={() => focusWindow(id)}
+      onPointerDown={(e) => {
+        e.stopPropagation();
+        focusWindow(id);
+      }}
       drag={!isMaximized}
       dragControls={dragControls}
       dragListener={false}

@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { useTasks } from "@/hooks/use-tasks";
 import { useNotes } from "@/hooks/use-notes";
 import { cn } from "@/lib/utils";
+import { useWindowManager } from "@/hooks/use-window-manager";
 
 const STATUS_COLORS: Record<string, string> = {
   Backlog: "text-muted-foreground",
@@ -29,6 +30,7 @@ const item = { hidden: { opacity: 0, y: 8 }, show: { opacity: 1, y: 0 } };
 export default function BusinessHubPage() {
   const { tasks, isLoading } = useTasks();
   const { notes } = useNotes();
+  const { openApp } = useWindowManager();
 
   const hubTasks = useMemo(() => tasks.filter((t) => t.hub === "Business"), [tasks]);
   const hubNotes = useMemo(() => notes.slice(0, 3), [notes]);
@@ -81,9 +83,9 @@ export default function BusinessHubPage() {
         <motion.section variants={item} className="space-y-3">
           <div className="flex items-center justify-between">
             <h3 className="text-[13px] font-medium">Active tasks</h3>
-            <Link href="/tasks" className="inline-flex items-center gap-1 text-[12px] text-muted-foreground hover:text-foreground">
+            <button onClick={() => openApp("tasks")} className="inline-flex items-center gap-1 text-[12px] text-muted-foreground hover:text-foreground">
               View all <ArrowRight className="size-3" />
-            </Link>
+            </button>
           </div>
           <div className="divide-y divide-white/[0.06] rounded-lg border border-white/[0.06] bg-white/[0.02]">
             {isLoading ? (
@@ -117,17 +119,17 @@ export default function BusinessHubPage() {
           <motion.section variants={item} className="space-y-3">
             <div className="flex items-center justify-between">
               <h3 className="text-[13px] font-medium">Recent notes</h3>
-              <Link href="/notes" className="inline-flex items-center gap-1 text-[12px] text-muted-foreground hover:text-foreground">
+              <button onClick={() => openApp("notes")} className="inline-flex items-center gap-1 text-[12px] text-muted-foreground hover:text-foreground">
                 All notes <ArrowRight className="size-3" />
-              </Link>
+              </button>
             </div>
             <div className="grid gap-2 sm:grid-cols-2">
               {hubNotes.map((note) => (
-                <Link key={note.id} href="/notes"
-                  className="rounded-lg border border-white/[0.06] bg-white/[0.02] px-3 py-2.5 transition-colors hover:bg-white/[0.04]">
+                <button key={note.id} onClick={() => openApp("notes")}
+                  className="rounded-lg border border-white/[0.06] bg-white/[0.02] px-3 py-2.5 transition-colors hover:bg-white/[0.04] text-left">
                   <p className="truncate text-[13px] font-medium">{note.title}</p>
                   <p className="mt-0.5 truncate text-[11px] text-muted-foreground">{note.content.slice(0, 50) || "Empty note"}</p>
-                </Link>
+                </button>
               ))}
             </div>
           </motion.section>
@@ -135,20 +137,20 @@ export default function BusinessHubPage() {
 
         {/* Actions */}
         <motion.div variants={item} className="flex flex-wrap gap-3">
-          <Link href="/tasks"
+          <button onClick={() => openApp("tasks")}
             className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-primary px-3 text-[12px] font-medium text-primary-foreground hover:bg-primary/80">
             View all tasks <ArrowRight className="size-3" />
-          </Link>
-          <Link href="/ai?hub=Business"
+          </button>
+          <button onClick={() => openApp("ai")}
             className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-white/[0.06] bg-white/[0.02] px-3 text-[12px] text-muted-foreground hover:bg-white/[0.04] hover:text-foreground">
             <Sparkles className="size-3.5 text-primary" />
             Ask AI about Business
-          </Link>
-          <Link href="/notes"
+          </button>
+          <button onClick={() => openApp("notes")}
             className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-white/[0.06] bg-white/[0.02] px-3 text-[12px] text-muted-foreground hover:bg-white/[0.04] hover:text-foreground">
             <Plus className="size-3.5" />
             New note
-          </Link>
+          </button>
         </motion.div>
       </motion.div>
     </div>
