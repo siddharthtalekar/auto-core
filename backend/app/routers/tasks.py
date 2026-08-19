@@ -11,15 +11,20 @@ router = APIRouter(prefix="/api/v1/tasks", tags=["tasks"])
 
 @router.get("", response_model=List[TaskResponse])
 async def get_tasks(
-    hub: Optional[str] = Query(None, description="Filter tasks by hub (Study, Developer, Business)"),
+    hub: Optional[str] = Query(None),
+    status: Optional[str] = Query(None),
+    priority: Optional[str] = Query(None),
     db: AsyncSession = Depends(get_db)
 ):
     query = select(Task)
     if hub:
         query = query.where(Task.hub == hub)
+    if status:
+        query = query.where(Task.status == status)
+    if priority:
+        query = query.where(Task.priority == priority)
     result = await db.execute(query)
-    tasks = result.scalars().all()
-    return tasks
+    return result.scalars().all()
 
 @router.post("", response_model=TaskResponse)
 async def create_task(task: TaskCreate, db: AsyncSession = Depends(get_db)):

@@ -6,6 +6,7 @@ import { X, Minus, Maximize2 } from "lucide-react";
 import { APP_REGISTRY, OS_METRICS } from "@/components/os/app-registry";
 import { useWindowManager, type WindowState } from "@/hooks/use-window-manager";
 import { cn } from "@/lib/utils";
+import { ErrorBoundary } from "@/components/error-boundary";
 
 interface WindowProps {
   windowState: WindowState;
@@ -153,7 +154,9 @@ export function Window({ windowState, children }: WindowProps) {
           <div className="absolute inset-0 z-50 bg-black/5" />
         )}
         
-        {children}
+        <ErrorBoundary>
+          {children}
+        </ErrorBoundary>
       </div>
 
       {/* Resize Handle (bottom-right) */}

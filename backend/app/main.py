@@ -3,11 +3,11 @@ from fastapi.middleware.cors import CORSMiddleware
 from contextlib import asynccontextmanager
 
 from app.database import engine, Base
-from app.routers import health, tasks, notes, conversations, chat, search
+from app.routers import health, tasks, notes, conversations, chat, search, flashcards, habits
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # Initialize database
+    # Initialize database — creates all tables including new ones
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
     yield
@@ -29,4 +29,5 @@ app.include_router(notes.router)
 app.include_router(conversations.router)
 app.include_router(chat.router)
 app.include_router(search.router)
-
+app.include_router(flashcards.router)
+app.include_router(habits.router)

@@ -10,6 +10,7 @@ const Apps = {
   study: dynamic(() => import("@/app/(app)/study/page")),
   developer: dynamic(() => import("@/app/(app)/developer/page")),
   business: dynamic(() => import("@/app/(app)/business/page")),
+  habits: dynamic(() => import("@/app/(app)/habits/page")),
   settings: dynamic(() => import("@/app/(app)/settings/page")),
 };
 

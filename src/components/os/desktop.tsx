@@ -51,11 +51,15 @@ export function Desktop({ children }: DesktopProps) {
   // ? — shortcuts overlay
   useKeyboardShortcut("?", useCallback(() => setShortcutsOpen((v) => !v), []), { ignoreInputs: true });
 
-  // 1–4 — navigation shortcuts mapped to OS apps
+  // 1–8 — navigation shortcuts mapped to OS apps
   useKeyboardShortcut("1", useCallback(() => openApp("dashboard"), [openApp]), { ignoreInputs: true });
   useKeyboardShortcut("2", useCallback(() => openApp("tasks"), [openApp]), { ignoreInputs: true });
   useKeyboardShortcut("3", useCallback(() => openApp("notes"), [openApp]), { ignoreInputs: true });
   useKeyboardShortcut("4", useCallback(() => openApp("ai"), [openApp]), { ignoreInputs: true });
+  useKeyboardShortcut("5", useCallback(() => openApp("study"), [openApp]), { ignoreInputs: true });
+  useKeyboardShortcut("6", useCallback(() => openApp("developer"), [openApp]), { ignoreInputs: true });
+  useKeyboardShortcut("7", useCallback(() => openApp("business"), [openApp]), { ignoreInputs: true });
+  useKeyboardShortcut("8", useCallback(() => openApp("habits"), [openApp]), { ignoreInputs: true });
 
   // 1. Auto-open app based on URL deep link
   useEffect(() => {

@@ -11,7 +11,7 @@ import { Task, TaskHub, TaskPriority, TaskStatus } from "@/lib/api/types";
 import { cn } from "@/lib/utils";
 
 const HUBS: TaskHub[] = ["Study", "Developer", "Business"];
-const PRIORITIES: TaskPriority[] = ["Low", "Medium", "High"];
+const PRIORITIES: TaskPriority[] = ["Low", "Medium", "High", "Critical"];
 const STATUSES: TaskStatus[] = ["Backlog", "Todo", "In Progress", "Done"];
 
 export interface TaskModalProps {
@@ -27,6 +27,8 @@ export function CreateTaskModal({ open, onClose, defaultHub = "Developer", initi
   const [hub, setHub] = useState<TaskHub>(defaultHub);
   const [priority, setPriority] = useState<TaskPriority>("Medium");
   const [status, setStatus] = useState<TaskStatus>("Backlog");
+  const [dueDate, setDueDate] = useState("");
+  const [description, setDescription] = useState("");
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
@@ -36,11 +38,15 @@ export function CreateTaskModal({ open, onClose, defaultHub = "Developer", initi
         setHub(initialTask.hub);
         setPriority(initialTask.priority);
         setStatus(initialTask.status);
+        setDueDate(initialTask.due_date ?? "");
+        setDescription(initialTask.description ?? "");
       } else {
         setTitle("");
         setHub(defaultHub);
         setPriority("Medium");
         setStatus("Backlog");
+        setDueDate("");
+        setDescription("");
       }
     }
   }, [open, initialTask, defaultHub]);
@@ -51,9 +57,9 @@ export function CreateTaskModal({ open, onClose, defaultHub = "Developer", initi
     setLoading(true);
     try {
       if (initialTask) {
-        await updateTask({ id: initialTask.id, data: { title: title.trim(), hub, priority, status } });
+        await updateTask({ id: initialTask.id, data: { title: title.trim(), hub, priority, status, due_date: dueDate || null, description } });
       } else {
-        await createTask({ title: title.trim(), hub, priority, status });
+        await createTask({ title: title.trim(), hub, priority, status, due_date: dueDate || undefined, description });
       }
       onClose();
     } finally {
@@ -177,6 +183,43 @@ export function CreateTaskModal({ open, onClose, defaultHub = "Developer", initi
                     ))}
                   </select>
                 </div>
+              </div>
+
+              {/* Due date + Description */}
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1.5">
+                  <label className="text-[11px] font-medium text-white/50 uppercase tracking-wider">Due Date</label>
+                  <input
+                    type="date"
+                    value={dueDate}
+                    onChange={e => setDueDate(e.target.value)}
+                    className="w-full rounded-lg border border-white/[0.06] bg-black/20 px-3 py-2 text-[13px] text-white/90 focus:outline-none focus:ring-1 focus:ring-primary/20"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label className="text-[11px] font-medium text-white/50 uppercase tracking-wider">Status</label>
+                  <select
+                    value={status}
+                    onChange={(e) => setStatus(e.target.value as TaskStatus)}
+                    className="w-full rounded-lg border border-white/[0.06] bg-black/20 px-3 py-2 text-[13px] text-white/90 focus:outline-none focus:ring-1 focus:ring-primary/20"
+                  >
+                    {STATUSES.map((s) => (
+                      <option key={s} value={s} className="bg-[#1C1C1E]">{s}</option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              {/* Description */}
+              <div className="space-y-1.5">
+                <label className="text-[11px] font-medium text-white/50 uppercase tracking-wider">Description</label>
+                <textarea
+                  value={description}
+                  onChange={e => setDescription(e.target.value)}
+                  placeholder="Optional description…"
+                  rows={2}
+                  className="w-full resize-none rounded-lg border border-white/[0.06] bg-black/20 px-3 py-2 text-[13px] text-white/90 leading-relaxed focus:outline-none focus:ring-1 focus:ring-primary/20"
+                />
               </div>
 
               {/* Actions */}

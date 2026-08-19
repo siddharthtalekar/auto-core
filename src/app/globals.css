@@ -145,8 +145,15 @@
 }
 
 @layer utilities {
+  /* ── Glass panels ────────────────────────────────────────────── */
   .glass-panel {
     @apply bg-background/80 backdrop-blur-xl;
+  }
+  .glass-card {
+    background: oklch(0.13 0.006 285 / 90%);
+    backdrop-filter: blur(20px);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(255, 255, 255, 0.04);
   }
   .linear-border {
     @apply border border-white/[0.08];
@@ -154,4 +161,41 @@
   .linear-hover {
     @apply transition-colors duration-150 hover:bg-white/[0.04];
   }
+  
+  /* ── Glow effects ────────────────────────────────────────────── */
+  .glow-primary {
+    box-shadow: 0 0 20px oklch(0.62 0.16 275 / 30%), 0 0 40px oklch(0.62 0.16 275 / 15%);
+  }
+  .glow-sm {
+    box-shadow: 0 0 8px oklch(0.62 0.16 275 / 25%);
+  }
+  
+  /* ── Focus ring ──────────────────────────────────────────────── */
+  .focus-ring {
+    @apply outline-none ring-1 ring-primary/40 ring-offset-0;
+  }
+}
+
+/* ── Custom scrollbar ──────────────────────────────────────────── */
+::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: oklch(0.3 0.02 285);
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: oklch(0.4 0.04 275);
+}
+
+/* ── Input date picker dark fix ──────────────────────────────── */
+input[type="date"]::-webkit-calendar-picker-indicator {
+  filter: invert(1) opacity(0.4);
+}
+input[type="range"] {
+  accent-color: oklch(0.62 0.16 275);
 }

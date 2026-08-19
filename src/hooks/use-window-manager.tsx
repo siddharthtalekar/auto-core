@@ -65,7 +65,7 @@ export function WindowManagerProvider({ children }: { children: ReactNode }) {
 
       if (existing) {
         // Restore if minimized, then focus
-        setFocusedWindowId(existing.id);
+        setTimeout(() => setFocusedWindowId(existing.id), 0);
         return prev.map((w) =>
           w.id === existing.id
             ? { ...w, isMinimized: false, zIndex: nextZ() }
@@ -109,7 +109,7 @@ export function WindowManagerProvider({ children }: { children: ReactNode }) {
         zIndex: nextZ(),
       };
 
-      setFocusedWindowId(newWin.id);
+      setTimeout(() => setFocusedWindowId(newWin.id), 0);
       return [...prev, newWin];
     });
   }, []);

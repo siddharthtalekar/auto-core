@@ -3,10 +3,12 @@ import {
   Briefcase,
   Code2,
   FileText,
+  Flame,
   LayoutDashboard,
   ListTodo,
   Settings,
   Sparkles,
+  Calendar,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
@@ -51,22 +53,29 @@ export const APP_REGISTRY: Record<string, AppDef> = {
     id: "study",
     title: "Study Hub",
     icon: BookOpen,
-    defaultSize: { w: 860, h: 620 },
-    minSize: { w: 550, h: 400 },
+    defaultSize: { w: 900, h: 660 },
+    minSize: { w: 600, h: 450 },
   },
   developer: {
     id: "developer",
     title: "Developer Hub",
     icon: Code2,
-    defaultSize: { w: 860, h: 620 },
-    minSize: { w: 550, h: 400 },
+    defaultSize: { w: 900, h: 660 },
+    minSize: { w: 600, h: 450 },
   },
   business: {
     id: "business",
     title: "Business Hub",
     icon: Briefcase,
-    defaultSize: { w: 860, h: 620 },
-    minSize: { w: 550, h: 400 },
+    defaultSize: { w: 900, h: 660 },
+    minSize: { w: 600, h: 450 },
+  },
+  habits: {
+    id: "habits",
+    title: "Habits",
+    icon: Flame,
+    defaultSize: { w: 720, h: 620 },
+    minSize: { w: 480, h: 400 },
   },
   settings: {
     id: "settings",
@@ -85,6 +94,7 @@ export const DOCK_APPS = [
   "study",
   "developer",
   "business",
+  "habits",
   "settings",
 ];
 
@@ -97,6 +107,7 @@ export const PATHNAME_TO_APP: Record<string, string> = {
   "/study": "study",
   "/developer": "developer",
   "/business": "business",
+  "/habits": "habits",
   "/settings": "settings",
 };
 
