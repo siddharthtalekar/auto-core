@@ -8,7 +8,8 @@ import {
   ListTodo,
   Settings,
   Sparkles,
-  Calendar,
+  Calculator,
+  FolderOpen,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
@@ -84,19 +85,21 @@ export const APP_REGISTRY: Record<string, AppDef> = {
     defaultSize: { w: 720, h: 560 },
     minSize: { w: 500, h: 400 },
   },
+  calculator: {
+    id: "calculator",
+    title: "Calculator",
+    icon: Calculator,
+    defaultSize: { w: 320, h: 480 },
+    minSize: { w: 320, h: 480 },
+  },
+  files: {
+    id: "files",
+    title: "Files",
+    icon: FolderOpen,
+    defaultSize: { w: 860, h: 600 },
+    minSize: { w: 600, h: 400 },
+  },
 };
-
-export const DOCK_APPS = [
-  "dashboard",
-  "tasks",
-  "notes",
-  "ai",
-  "study",
-  "developer",
-  "business",
-  "habits",
-  "settings",
-];
 
 /** Map URL pathname → appId for deep-link auto-open */
 export const PATHNAME_TO_APP: Record<string, string> = {
@@ -109,6 +112,8 @@ export const PATHNAME_TO_APP: Record<string, string> = {
   "/business": "business",
   "/habits": "habits",
   "/settings": "settings",
+  "/calculator": "calculator",
+  "/files": "files",
 };
 
 /** Pixel constants shared across OS components */

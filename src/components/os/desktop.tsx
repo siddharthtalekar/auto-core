@@ -11,6 +11,8 @@ import { useWindowManager } from "@/hooks/use-window-manager";
 import { PATHNAME_TO_APP } from "./app-registry";
 import { AppRenderer } from "./app-renderer";
 import { DesktopContextMenu } from "./desktop-context-menu";
+import { DesktopIcon } from "./desktop-icon";
+import { useDesktopIcons } from "@/hooks/use-desktop-icons";
 
 import { CommandPalette } from "@/components/layout/command-palette";
 import { CreateTaskModal } from "@/components/tasks/create-task-modal";
@@ -24,6 +26,7 @@ interface DesktopProps {
 
 export function Desktop({ children }: DesktopProps) {
   const { windows, focusWindow, openApp, focusedWindowId } = useWindowManager();
+  const { icons, moveIcon, isLoaded } = useDesktopIcons();
   const pathname = usePathname();
   const router = useRouter();
   const { createNote } = useNotes();
@@ -62,17 +65,28 @@ export function Desktop({ children }: DesktopProps) {
   useKeyboardShortcut("8", useCallback(() => openApp("habits"), [openApp]), { ignoreInputs: true });
 
   // 1. Auto-open app based on URL deep link
+  const initialLoadDone = useRef(false);
   useEffect(() => {
-    // We only want to auto-open if the pathname actually changed via URL bar or something,
-    // not just re-renders.
-    if (pathname !== prevPathnameRef.current || windows.length === 0) {
+    // If it's the very first render on page load
+    if (!initialLoadDone.current) {
+      initialLoadDone.current = true;
+      const appIdToOpen = PATHNAME_TO_APP[pathname];
+      if (appIdToOpen) {
+        openApp(appIdToOpen);
+      }
+      return;
+    }
+    
+    // Auto-open only if the pathname actually changed via URL bar or something,
+    // not just re-renders, and not just because windows are empty.
+    if (pathname !== prevPathnameRef.current) {
       const appIdToOpen = PATHNAME_TO_APP[pathname];
       if (appIdToOpen) {
         openApp(appIdToOpen);
       }
       prevPathnameRef.current = pathname;
     }
-  }, [pathname, openApp, windows.length]);
+  }, [pathname, openApp]);
 
   // 2. Sync URL to focused window (optional, makes browser back button sort of work)
   useEffect(() => {
@@ -98,6 +112,25 @@ export function Desktop({ children }: DesktopProps) {
       <DesktopBackground />
       <MenuBar />
       <DesktopContextMenu />
+
+      {/* Desktop Icons Layer */}
+      {isLoaded && (
+        <div className="absolute inset-0 z-0 pointer-events-none">
+          <div className="relative w-full h-full pointer-events-auto">
+            {icons.map((icon) => (
+              <DesktopIcon
+                key={icon.appId}
+                appId={icon.appId}
+                initialX={icon.x}
+                initialY={icon.y}
+                onOpen={openApp}
+                onMove={moveIcon}
+              />
+            ))}
+          </div>
+        </div>
+      )}
+
       {/* Windows Layer */}
       <div className="absolute inset-0 z-10 pointer-events-none">
         {windows.map((win) => {

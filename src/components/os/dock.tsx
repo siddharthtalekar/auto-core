@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import { motion, useMotionValue, useSpring, useTransform } from "framer-motion";
-import { DOCK_APPS, APP_REGISTRY } from "@/components/os/app-registry";
+import { APP_REGISTRY } from "@/components/os/app-registry";
 import { useWindowManager } from "@/hooks/use-window-manager";
 import { cn } from "@/lib/utils";
 
@@ -10,6 +10,12 @@ import { cn } from "@/lib/utils";
 const BASE_WIDTH = 48;
 const MAX_WIDTH = 80;
 const DISTANCE = 150; // Distance over which icons magnify
+
+const DOCK_APPS = [
+  "dashboard",
+  "ai",
+  "settings",
+];
 
 function DockIcon({
   appId,
