@@ -10,6 +10,7 @@ import {
   Sparkles,
   Calculator,
   FolderOpen,
+  Gamepad2,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
@@ -99,6 +100,13 @@ export const APP_REGISTRY: Record<string, AppDef> = {
     defaultSize: { w: 860, h: 600 },
     minSize: { w: 600, h: 400 },
   },
+  quiz: {
+    id: "quiz",
+    title: "Quiz",
+    icon: Gamepad2,
+    defaultSize: { w: 900, h: 660 },
+    minSize: { w: 600, h: 450 },
+  },
 };
 
 /** Map URL pathname → appId for deep-link auto-open */
@@ -114,6 +122,7 @@ export const PATHNAME_TO_APP: Record<string, string> = {
   "/settings": "settings",
   "/calculator": "calculator",
   "/files": "files",
+  "/quiz": "quiz",
 };
 
 /** Pixel constants shared across OS components */

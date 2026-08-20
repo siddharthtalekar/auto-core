@@ -18,6 +18,7 @@ const DEFAULT_DESKTOP_APPS = [
   "habits",
   "calculator",
   "files",
+  "quiz",
 ];
 
 const STORAGE_KEY = "os_desktop_icons";
@@ -32,7 +33,27 @@ export function useDesktopIcons() {
       if (saved) {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed)) {
-          setIcons(parsed);
+          let currentIcons = [...parsed];
+          let addedNew = false;
+          
+          DEFAULT_DESKTOP_APPS.forEach((appId, index) => {
+            if (!currentIcons.find(icon => icon.appId === appId)) {
+               addedNew = true;
+               const col = Math.floor(index / 6);
+               const row = index % 6;
+               currentIcons.push({
+                 appId,
+                 x: 20 + col * 100,
+                 y: 40 + row * 100,
+               });
+            }
+          });
+
+          setIcons(currentIcons);
+          if (addedNew) {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(currentIcons));
+          }
+          
           setIsLoaded(true);
           return;
         }

@@ -14,6 +14,7 @@ const Apps = {
   settings: dynamic(() => import("@/app/(app)/settings/page")),
   calculator: dynamic(() => import("@/app/(app)/calculator/page")),
   files: dynamic(() => import("@/app/(app)/files/page")),
+  quiz: dynamic(() => import("@/app/(app)/quiz/page")),
 };
 
 export function AppRenderer({ appId }: { appId: string }) {
