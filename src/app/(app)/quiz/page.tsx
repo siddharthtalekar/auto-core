@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import Editor from "@monaco-editor/react";
 
 const LANGUAGES = ["Python", "Java", "JavaScript", "C++", "Go"];
 const DIFFICULTIES = ["Easy", "Medium", "Hard"];
@@ -20,36 +21,65 @@ export default function QuizPage() {
   const [step, setStep] = useState(1);
   
   // Config state
+  const [quizMode, setQuizMode] = useState<"MCQ" | "Practical">("MCQ");
   const [language, setLanguage] = useState("");
   const [difficulty, setDifficulty] = useState("");
   const [selectedTopics, setSelectedTopics] = useState<string[]>([]);
-  const [numQuestions, setNumQuestions] = useState(5);
+  const [numQuestions, setNumQuestions] = useState<number | string>(5);
   
-  // Quiz state
+  // MCQ state
   const [quizData, setQuizData] = useState<any[]>([]);
-  const [loading, setLoading] = useState(false);
   const [currentQuestionIdx, setCurrentQuestionIdx] = useState(0);
   const [userAnswers, setUserAnswers] = useState<Record<number, number>>({});
+  
+  // Practical state
+  const [practicalData, setPracticalData] = useState<any>(null);
+  const [practicalCode, setPracticalCode] = useState<string>("");
+  const [practicalResult, setPracticalResult] = useState<any>(null);
+
+  // General state
+  const [loading, setLoading] = useState(false);
+  const [checking, setChecking] = useState(false);
   
   const generateQuiz = async () => {
     setLoading(true);
     try {
-      const res = await fetch("http://localhost:8000/api/v1/quiz/generate", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          language,
-          difficulty,
-          topics: selectedTopics.length > 0 ? selectedTopics : ["General"],
-          num_questions: numQuestions
-        })
-      });
-      const data = await res.json();
-      if (data.quiz && data.quiz.length > 0) {
-        setQuizData(data.quiz);
-        setStep(2);
+      if (quizMode === "MCQ") {
+        const res = await fetch("http://localhost:8000/api/v1/quiz/generate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            language,
+            difficulty,
+            topics: selectedTopics.length > 0 ? selectedTopics : ["General"],
+            num_questions: typeof numQuestions === 'number' ? numQuestions : parseInt(numQuestions as string) || 5
+          })
+        });
+        const data = await res.json();
+        if (data.quiz && data.quiz.length > 0) {
+          setQuizData(data.quiz);
+          setStep(2); // MCQ quiz step
+        } else {
+          alert("Failed to generate quiz properly. Try again.");
+        }
       } else {
-        alert("Failed to generate quiz properly. Try again.");
+        const res = await fetch("http://localhost:8000/api/v1/quiz/practical/generate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            language,
+            difficulty,
+            topics: selectedTopics.length > 0 ? selectedTopics : ["General"]
+          })
+        });
+        const data = await res.json();
+        if (data.problem) {
+          setPracticalData(data.problem);
+          setPracticalCode(data.problem.starter_code || "");
+          setStep(4); // Practical quiz step
+        } else {
+          alert("Failed to generate practical problem properly. Try again.");
+        }
       }
     } catch (e) {
       alert("Error generating quiz: " + e);
@@ -57,8 +87,33 @@ export default function QuizPage() {
     setLoading(false);
   };
 
-  const submitQuiz = () => {
-    setStep(3);
+  const submitMCQ = () => {
+    setStep(3); // MCQ result step
+  };
+
+  const submitPractical = async () => {
+    setChecking(true);
+    try {
+      const res = await fetch("http://localhost:8000/api/v1/quiz/practical/check", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          language,
+          problem_description: practicalData.description,
+          user_code: practicalCode
+        })
+      });
+      const data = await res.json();
+      if (data.result) {
+        setPracticalResult(data.result);
+        setStep(5); // Practical result step
+      } else {
+        alert("Failed to check practical code.");
+      }
+    } catch (e) {
+      alert("Error checking code: " + e);
+    }
+    setChecking(false);
   };
 
   const toggleTopic = (topic: string) => {
@@ -76,9 +131,27 @@ export default function QuizPage() {
           <h1 className="text-3xl font-bold mb-2 text-primary">Create a Quiz</h1>
           <p className="text-muted-foreground">Customize your learning experience.</p>
         </div>
+
+        <div className="space-y-4">
+          <h2 className="text-xl font-semibold">1. Select Mode</h2>
+          <div className="flex gap-2">
+            <Button 
+              variant={quizMode === "MCQ" ? "default" : "outline"} 
+              onClick={() => setQuizMode("MCQ")}
+            >
+              Multiple Choice
+            </Button>
+            <Button 
+              variant={quizMode === "Practical" ? "default" : "outline"} 
+              onClick={() => setQuizMode("Practical")}
+            >
+              Practical (Coding)
+            </Button>
+          </div>
+        </div>
         
         <div className="space-y-4">
-          <h2 className="text-xl font-semibold">1. Select Language</h2>
+          <h2 className="text-xl font-semibold">2. Select Language</h2>
           <div className="flex gap-2 flex-wrap">
             {LANGUAGES.map(lang => (
               <Button 
@@ -94,7 +167,7 @@ export default function QuizPage() {
 
         {language && (
           <div className="space-y-4 animate-in fade-in slide-in-from-bottom-4">
-            <h2 className="text-xl font-semibold">2. Select Difficulty</h2>
+            <h2 className="text-xl font-semibold">3. Select Difficulty</h2>
             <div className="flex gap-2">
               {DIFFICULTIES.map(diff => (
                 <Button 
@@ -111,7 +184,7 @@ export default function QuizPage() {
 
         {difficulty && language && (
           <div className="space-y-4 animate-in fade-in slide-in-from-bottom-4">
-            <h2 className="text-xl font-semibold">3. Select Topics (Optional)</h2>
+            <h2 className="text-xl font-semibold">4. Select Topics (Optional)</h2>
             <div className="flex gap-2 flex-wrap">
               {TOPICS_BY_LANG[language]?.map(topic => (
                 <Badge 
@@ -127,16 +200,18 @@ export default function QuizPage() {
           </div>
         )}
 
-        {difficulty && language && (
+        {difficulty && language && quizMode === "MCQ" && (
           <div className="space-y-4 animate-in fade-in slide-in-from-bottom-4">
-            <h2 className="text-xl font-semibold">4. Number of Questions</h2>
+            <h2 className="text-xl font-semibold">5. Number of Questions</h2>
             <div className="flex items-center gap-4 max-w-xs">
               <Input 
-                type="number" 
-                min={1} 
-                max={20} 
+                type="text" 
+                inputMode="numeric"
                 value={numQuestions} 
-                onChange={(e) => setNumQuestions(parseInt(e.target.value) || 5)} 
+                onChange={(e) => {
+                  const val = e.target.value.replace(/\D/g, '');
+                  setNumQuestions(val);
+                }} 
               />
             </div>
           </div>
@@ -145,7 +220,7 @@ export default function QuizPage() {
         <div className="pt-8">
           <Button 
             size="lg" 
-            disabled={!language || !difficulty || loading} 
+            disabled={!language || !difficulty || loading || (quizMode === "MCQ" && !numQuestions)} 
             onClick={generateQuiz}
             className="w-full sm:w-auto"
           >
@@ -156,8 +231,12 @@ export default function QuizPage() {
     );
   }
 
+  // --- MCQ Views ---
   if (step === 2) {
     const q = quizData[currentQuestionIdx];
+    const hasAnswered = userAnswers[currentQuestionIdx] !== undefined;
+    const isCorrect = hasAnswered ? userAnswers[currentQuestionIdx] === q.correct_answer_index : null;
+
     return (
       <div className="flex flex-col h-full p-8 max-w-4xl mx-auto space-y-8">
         <div className="flex items-center justify-between">
@@ -169,20 +248,44 @@ export default function QuizPage() {
           <p className="text-lg">{q.question}</p>
           
           <div className="space-y-3">
-            {q.options.map((opt: string, idx: number) => (
-              <div 
-                key={idx} 
-                onClick={() => setUserAnswers({ ...userAnswers, [currentQuestionIdx]: idx })}
-                className={`p-4 border rounded-lg cursor-pointer transition-colors ${
-                  userAnswers[currentQuestionIdx] === idx 
-                    ? "bg-primary/10 border-primary" 
-                    : "hover:bg-accent"
-                }`}
-              >
-                {opt}
-              </div>
-            ))}
+            {q.options.map((opt: string, idx: number) => {
+              const isSelected = userAnswers[currentQuestionIdx] === idx;
+              const isActualCorrect = q.correct_answer_index === idx;
+              
+              let styleClass = "hover:bg-accent";
+              if (hasAnswered) {
+                 if (isActualCorrect) {
+                    styleClass = "bg-green-500/20 border-green-500";
+                 } else if (isSelected && !isActualCorrect) {
+                    styleClass = "bg-red-500/20 border-red-500";
+                 } else {
+                    styleClass = "opacity-50 cursor-not-allowed border-transparent";
+                 }
+              } else if (isSelected) {
+                 styleClass = "bg-primary/10 border-primary";
+              }
+
+              return (
+                <div 
+                  key={idx} 
+                  onClick={() => !hasAnswered && setUserAnswers({ ...userAnswers, [currentQuestionIdx]: idx })}
+                  className={`p-4 border rounded-lg transition-colors ${hasAnswered ? "cursor-default" : "cursor-pointer"} ${styleClass}`}
+                >
+                  {opt}
+                </div>
+              );
+            })}
           </div>
+
+          {hasAnswered && (
+             <div className="mt-4 p-4 bg-background rounded-lg border text-sm text-muted-foreground animate-in fade-in slide-in-from-bottom-2">
+               <strong className={`text-base ${isCorrect ? "text-green-500" : "text-red-500"}`}>
+                 {isCorrect ? "Correct!" : "Incorrect."}
+               </strong> 
+               <br />
+               <span className="text-foreground font-semibold">Explanation:</span> {q.explanation}
+             </div>
+          )}
         </div>
 
         <div className="flex justify-between pt-4">
@@ -195,13 +298,13 @@ export default function QuizPage() {
           </Button>
           
           {currentQuestionIdx === quizData.length - 1 ? (
-            <Button onClick={submitQuiz} disabled={userAnswers[currentQuestionIdx] === undefined}>
+            <Button onClick={submitMCQ} disabled={!hasAnswered}>
               Submit Quiz
             </Button>
           ) : (
             <Button 
               onClick={() => setCurrentQuestionIdx(prev => prev + 1)}
-              disabled={userAnswers[currentQuestionIdx] === undefined}
+              disabled={!hasAnswered}
             >
               Next
             </Button>
@@ -264,6 +367,119 @@ export default function QuizPage() {
             setCurrentQuestionIdx(0);
           }}>
             Create Another Quiz
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
+  // --- Practical Views ---
+  if (step === 4) {
+    const languageLower = language.toLowerCase();
+    const editorLanguage = languageLower === "c++" ? "cpp" : languageLower === "go" ? "go" : languageLower;
+
+    return (
+      <div className="flex h-full w-full overflow-hidden">
+        {/* Left pane: Problem description */}
+        <div className="w-1/3 flex flex-col h-full border-r bg-card overflow-y-auto">
+          <div className="p-6 space-y-6">
+            <div>
+              <div className="flex items-center gap-2 mb-2">
+                <Badge>{language}</Badge>
+                <Badge variant="outline">{difficulty}</Badge>
+              </div>
+              <h1 className="text-2xl font-bold">{practicalData.title}</h1>
+            </div>
+            
+            <div className="space-y-4">
+              <div>
+                <h3 className="text-lg font-semibold mb-2">Description</h3>
+                <p className="text-muted-foreground whitespace-pre-wrap">{practicalData.description}</p>
+              </div>
+              
+              <div>
+                <h3 className="text-lg font-semibold mb-2">Examples</h3>
+                <pre className="bg-muted p-4 rounded-lg overflow-x-auto text-sm">
+                  {practicalData.examples}
+                </pre>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Right pane: Editor */}
+        <div className="w-2/3 flex flex-col h-full">
+          <div className="flex-1">
+            <Editor
+              height="100%"
+              language={editorLanguage}
+              theme="vs-dark"
+              value={practicalCode}
+              onChange={(value) => setPracticalCode(value || "")}
+              options={{
+                minimap: { enabled: false },
+                fontSize: 14,
+                padding: { top: 16 },
+              }}
+            />
+          </div>
+          <div className="p-4 border-t bg-background flex justify-between items-center">
+            <Button variant="ghost" onClick={() => setStep(1)}>Cancel</Button>
+            <Button 
+              onClick={submitPractical} 
+              disabled={checking || !practicalCode.trim()}
+            >
+              {checking ? "AI Checking..." : "Submit Code"}
+            </Button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (step === 5) {
+    return (
+      <div className="flex flex-col h-full p-8 max-w-4xl mx-auto space-y-8">
+        <div className="text-center space-y-4">
+          <h1 className="text-4xl font-bold">Practical Results</h1>
+          {practicalResult.is_correct ? (
+            <Badge className="bg-green-500 text-lg py-1 px-4">Correct Solution!</Badge>
+          ) : (
+            <Badge variant="destructive" className="text-lg py-1 px-4">Needs Improvement</Badge>
+          )}
+        </div>
+
+        <ScrollArea className="h-[60vh] pr-4">
+          <div className="space-y-8">
+            <div className={`border rounded-xl p-6 ${practicalResult.is_correct ? 'bg-green-500/10 border-green-500/20' : 'bg-red-500/10 border-red-500/20'}`}>
+              <h3 className="font-semibold text-lg mb-2">AI Feedback</h3>
+              <p className="whitespace-pre-wrap">{practicalResult.feedback}</p>
+            </div>
+
+            <div className="border rounded-xl p-6 bg-card">
+              <h3 className="font-semibold text-lg mb-2">Reference Solution</h3>
+              <pre className="bg-muted p-4 rounded-lg overflow-x-auto text-sm">
+                <code>{practicalResult.reference_solution}</code>
+              </pre>
+            </div>
+
+            <div className="border rounded-xl p-6 bg-card">
+              <h3 className="font-semibold text-lg mb-2">Your Code</h3>
+              <pre className="bg-muted p-4 rounded-lg overflow-x-auto text-sm opacity-80">
+                <code>{practicalCode}</code>
+              </pre>
+            </div>
+          </div>
+        </ScrollArea>
+
+        <div className="flex justify-center pt-4">
+          <Button size="lg" onClick={() => {
+            setStep(1);
+            setPracticalData(null);
+            setPracticalCode("");
+            setPracticalResult(null);
+          }}>
+            Try Another Problem
           </Button>
         </div>
       </div>
