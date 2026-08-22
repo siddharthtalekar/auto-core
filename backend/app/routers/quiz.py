@@ -330,3 +330,40 @@ You must return ONLY a JSON object with the exact structure:
                     raise HTTPException(status_code=500, detail="Failed to parse LLM response.")
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
+
+class InterviewChatRequest(BaseModel):
+    language: str
+    difficulty: str
+    topics: List[str]
+    messages: List[dict] # [{"role": "user"/"assistant", "content": "..."}]
+
+@router.post("/interview/chat")
+async def interview_chat(req: InterviewChatRequest):
+    system_prompt = f"""
+You are an expert technical interviewer conducting a mock interview for a {req.difficulty} {req.language} role.
+Topics to cover: {", ".join(req.topics)}.
+Rules:
+1. If the user has just started (no previous messages), ask the first technical question.
+2. If the user answered a question, briefly evaluate their answer (correct/incorrect, what they missed), and then ask the next question.
+3. Keep your responses concise and conversational.
+4. Do NOT output JSON, just regular text.
+"""
+    
+    ollama_messages = [{"role": "system", "content": system_prompt}] + req.messages
+
+    try:
+        async with httpx.AsyncClient(timeout=120.0) as client:
+            response = await client.post(
+                f"{OLLAMA_URL}/api/chat",
+                json={
+                    "model": "llama3.1",
+                    "messages": ollama_messages,
+                    "stream": False,
+                }
+            )
+            response.raise_for_status()
+            data = response.json()
+            content = data.get("message", {}).get("content", "")
+            return {"response": content}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))

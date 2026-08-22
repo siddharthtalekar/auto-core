@@ -24,7 +24,7 @@ export default function QuizPage() {
   const [step, setStep] = useState(1);
   
   // Config state
-  const [quizMode, setQuizMode] = useState<"MCQ" | "Practical">("MCQ");
+  const [quizMode, setQuizMode] = useState<"MCQ" | "Practical" | "Interview">("MCQ");
   const [language, setLanguage] = useState("");
   const [difficulty, setDifficulty] = useState("");
   const [selectedTopics, setSelectedTopics] = useState<string[]>([]);
@@ -43,7 +43,12 @@ export default function QuizPage() {
   const [practicalResult, setPracticalResult] = useState<any>(null);
   const [practicalHint, setPracticalHint] = useState<string>("");
   const [gettingHint, setGettingHint] = useState(false);
+  // Interview state
+  const [interviewMessages, setInterviewMessages] = useState<any[]>([]);
+  const [interviewInput, setInterviewInput] = useState("");
+  const [interviewLoading, setInterviewLoading] = useState(false);
 
+  // General state
   const [loading, setLoading] = useState(false);
   const [checking, setChecking] = useState(false);
   const [flashcardAdding, setFlashcardAdding] = useState<Record<number, boolean>>({});
@@ -92,6 +97,31 @@ export default function QuizPage() {
     const currentLevelXp = totalXp % 100;
     return { totalXp, streak, level, currentLevelXp };
   }, [history]);
+
+  useEffect(() => {
+    if (language && history.length > 0) {
+      const langHistory = history.filter(h => h.language === language && h.mode === "MCQ" && h.score !== null);
+      if (langHistory.length > 0) {
+        // Calculate average score percentage for the most recent 5 quizzes in this language
+        const recent = langHistory.slice(0, 5);
+        let totalScore = 0;
+        let totalQs = 0;
+        recent.forEach(h => {
+          totalScore += h.score;
+          totalQs += h.total_questions;
+        });
+        const avg = totalQs > 0 ? (totalScore / totalQs) : 0;
+        
+        // Find most common difficulty played recently (if we stored it... wait, we didn't store difficulty in QuizResult!)
+        // Since we don't store difficulty, let's just use absolute average score to recommend.
+        if (avg >= 0.8) setDifficulty("Hard");
+        else if (avg >= 0.5) setDifficulty("Medium");
+        else setDifficulty("Easy");
+      } else {
+        setDifficulty("Medium"); // Default
+      }
+    }
+  }, [language, history]);
 
   const addToFlashcards = async (front: string, back: string, idx: number) => {
     setFlashcardAdding(prev => ({ ...prev, [idx]: true }));
@@ -184,7 +214,7 @@ export default function QuizPage() {
         } else {
           alert("Failed to generate quiz properly. Try again.");
         }
-      } else {
+      } else if (quizMode === "Practical") {
         const res = await fetch("http://localhost:8000/api/v1/quiz/practical/generate", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -203,11 +233,56 @@ export default function QuizPage() {
         } else {
           alert("Failed to generate practical problem properly. Try again.");
         }
+      } else if (quizMode === "Interview") {
+        setInterviewMessages([]);
+        setStep(6);
+        sendInterviewMessage("Start", true); // Send initial hidden message to start
       }
     } catch (e) {
       alert("Error generating quiz: " + e);
     }
     setLoading(false);
+  };
+
+  const sendInterviewMessage = async (text: string, isStart = false) => {
+    if (!isStart && !text.trim()) return;
+    
+    let currentMsgs = [...interviewMessages];
+    if (!isStart) {
+      currentMsgs.push({ role: "user", content: text });
+      setInterviewMessages([...currentMsgs]);
+      setInterviewInput("");
+    }
+    
+    setInterviewLoading(true);
+    try {
+      const apiMessages = currentMsgs.map(m => ({ role: m.role, content: m.content }));
+      const res = await fetch("http://localhost:8000/api/v1/quiz/interview/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          language,
+          difficulty,
+          topics: selectedTopics.length > 0 ? selectedTopics : ["General"],
+          messages: apiMessages
+        })
+      });
+      const data = await res.json();
+      if (data.response) {
+        setInterviewMessages([...currentMsgs, { role: "assistant", content: data.response }]);
+      }
+    } catch (e) {
+      alert("Error getting interview response: " + e);
+    }
+    setInterviewLoading(false);
+  };
+
+  const endInterview = async () => {
+    const details = JSON.stringify({ messages: interviewMessages });
+    await saveQuizResult("Interview", null, null, null, details);
+    setStep(1);
+    setActiveTab("history");
+    setInterviewMessages([]);
   };
 
   const saveQuizResult = async (mode: string, score: number | null, total: number | null, isCorrect: boolean | null, details: string) => {
@@ -492,6 +567,12 @@ export default function QuizPage() {
             >
               Practical (Coding)
             </Button>
+            <Button 
+              variant={quizMode === "Interview" ? "default" : "outline"} 
+              onClick={() => setQuizMode("Interview")}
+            >
+              Mock Interview
+            </Button>
           </div>
         </div>
         
@@ -512,7 +593,12 @@ export default function QuizPage() {
 
         {language && (
           <div className="space-y-4 animate-in fade-in slide-in-from-bottom-4">
-            <h2 className="text-xl font-semibold">3. Select Difficulty</h2>
+            <div className="flex items-center gap-2">
+              <h2 className="text-xl font-semibold">3. Select Difficulty</h2>
+              {history.filter(h => h.language === language).length > 0 && (
+                <Badge variant="secondary" className="ml-2 bg-blue-500/10 text-blue-500 border-blue-500/20">AI Recommended: {difficulty}</Badge>
+              )}
+            </div>
             <div className="flex gap-2">
               {DIFFICULTIES.map(diff => (
                 <Button 
@@ -588,7 +674,7 @@ export default function QuizPage() {
             onClick={generateQuiz}
             className="w-full sm:w-auto"
           >
-            {loading ? "Generating with Llama..." : "Generate Quiz"}
+            {loading ? "Generating with Llama..." : quizMode === "Interview" ? "Start Interview" : "Generate Quiz"}
           </Button>
         </div>
       </div>
@@ -918,6 +1004,58 @@ export default function QuizPage() {
           }}>
             Try Another Problem
           </Button>
+        </div>
+      </div>
+    );
+  }
+
+  // --- Interview Views ---
+  if (step === 6) {
+    return (
+      <div className="flex flex-col h-full w-full max-w-4xl mx-auto overflow-hidden">
+        <div className="h-16 border-b bg-background flex items-center justify-between px-6 shrink-0">
+           <div className="flex items-center gap-4">
+             <h2 className="font-semibold text-lg">Mock Interview</h2>
+             <Badge>{language}</Badge>
+             <Badge variant="outline">{difficulty}</Badge>
+           </div>
+           <Button variant="destructive" onClick={endInterview}>End Interview & Save</Button>
+        </div>
+        
+        <ScrollArea className="flex-1 p-6 bg-card">
+          <div className="space-y-6">
+            {interviewMessages.map((msg, i) => (
+              <div key={i} className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}>
+                <div className={`max-w-[80%] rounded-xl p-4 ${msg.role === 'user' ? 'bg-primary text-primary-foreground' : 'bg-muted border'}`}>
+                  <div className="text-sm font-semibold mb-1 opacity-80">{msg.role === 'user' ? 'You' : 'Interviewer'}</div>
+                  <div className="whitespace-pre-wrap">{msg.content}</div>
+                </div>
+              </div>
+            ))}
+            {interviewLoading && (
+              <div className="flex justify-start">
+                <div className="bg-muted border rounded-xl p-4 text-muted-foreground animate-pulse">
+                  Interviewer is typing...
+                </div>
+              </div>
+            )}
+          </div>
+        </ScrollArea>
+
+        <div className="p-4 border-t bg-background shrink-0">
+          <div className="flex gap-2">
+            <Input 
+              value={interviewInput}
+              onChange={e => setInterviewInput(e.target.value)}
+              placeholder="Type your answer..."
+              onKeyDown={e => e.key === 'Enter' && !e.shiftKey && sendInterviewMessage(interviewInput)}
+              disabled={interviewLoading}
+              className="flex-1"
+            />
+            <Button onClick={() => sendInterviewMessage(interviewInput)} disabled={interviewLoading || !interviewInput.trim()}>
+              Send
+            </Button>
+          </div>
         </div>
       </div>
     );
