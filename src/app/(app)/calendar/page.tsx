@@ -8,23 +8,14 @@ import { Badge } from "@/components/ui/badge";
 import { useTasks } from "@/hooks/use-tasks";
 import { Clock, Calendar, CheckSquare } from "lucide-react";
 
-type TimeBlock = {
-  id: string;
-  title: string;
-  description: string;
-  start_time: string; // ISO string
-  end_time: string;   // ISO string
-  color: string;
-  task_id: string | null;
-};
+import { useCalendar } from "@/hooks/use-calendar";
 
 const HOURS = Array.from({ length: 15 }, (_, i) => i + 8); // 8 AM to 10 PM
 const COLORS = ["bg-blue-500", "bg-purple-500", "bg-emerald-500", "bg-amber-500", "bg-rose-500"];
 
 export default function CalendarPage() {
   const { tasks } = useTasks();
-  const [blocks, setBlocks] = useState<TimeBlock[]>([]);
-  const [loading, setLoading] = useState(true);
+  const { blocks, isLoading: loading, createBlock, deleteBlock } = useCalendar();
   
   // Form State
   const [title, setTitle] = useState("");
@@ -33,25 +24,6 @@ export default function CalendarPage() {
   const [endTime, setEndTime] = useState("10:00");
   const [color, setColor] = useState(COLORS[0]);
   const [taskId, setTaskId] = useState<string | null>(null);
-
-  useEffect(() => {
-    fetchBlocks();
-  }, []);
-
-  const fetchBlocks = async () => {
-    try {
-      const res = await fetch("http://localhost:8000/api/v1/calendar/blocks");
-      const data = await res.json();
-      if (Array.isArray(data)) {
-        setBlocks(data);
-      } else {
-        setBlocks([]);
-      }
-    } catch (e) {
-      console.error("Failed to fetch blocks:", e);
-    }
-    setLoading(false);
-  };
 
   const addBlock = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -63,20 +35,14 @@ export default function CalendarPage() {
       const start = new Date(today.toDateString() + " " + startTime);
       const end = new Date(today.toDateString() + " " + endTime);
 
-      const res = await fetch("http://localhost:8000/api/v1/calendar/blocks", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          title,
-          description,
-          start_time: start.toISOString(),
-          end_time: end.toISOString(),
-          color,
-          task_id: taskId
-        })
+      await createBlock({
+        title,
+        description,
+        start_time: start.toISOString(),
+        end_time: end.toISOString(),
+        color,
+        task_id: taskId
       });
-      const newBlock = await res.json();
-      setBlocks([...blocks, newBlock]);
       
       // Reset form
       setTitle("");
@@ -87,10 +53,9 @@ export default function CalendarPage() {
     }
   };
 
-  const deleteBlock = async (id: string) => {
+  const handleDeleteBlock = async (id: string) => {
     try {
-      await fetch(`http://localhost:8000/api/v1/calendar/blocks/${id}`, { method: "DELETE" });
-      setBlocks(blocks.filter(b => b.id !== id));
+      await deleteBlock(id);
     } catch (e) {
       alert("Failed to delete block");
     }
@@ -244,7 +209,7 @@ export default function CalendarPage() {
                       )}
                     </div>
                     <button 
-                      onClick={() => deleteBlock(block.id)}
+                      onClick={() => handleDeleteBlock(block.id)}
                       className="opacity-0 group-hover:opacity-100 p-1 hover:bg-black/20 rounded transition-all"
                     >
                       ✕

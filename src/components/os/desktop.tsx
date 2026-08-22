@@ -13,6 +13,7 @@ import { AppRenderer } from "./app-renderer";
 import { DesktopContextMenu } from "./desktop-context-menu";
 import { DesktopIcon } from "./desktop-icon";
 import { useDesktopIcons } from "@/hooks/use-desktop-icons";
+import { NotificationCenter } from "./notification-center";
 
 import { CommandPalette } from "@/components/layout/command-palette";
 import { CreateTaskModal } from "@/components/tasks/create-task-modal";
@@ -33,6 +34,13 @@ export function Desktop({ children }: DesktopProps) {
   
   const [createTaskOpen, setCreateTaskOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
+
+  useEffect(() => {
+    const handleToggle = () => setNotificationsOpen((v) => !v);
+    document.addEventListener("toggle-notifications", handleToggle);
+    return () => document.removeEventListener("toggle-notifications", handleToggle);
+  }, []);
 
   // Track previous pathname to detect route changes
   const prevPathnameRef = useRef(pathname);
@@ -136,9 +144,7 @@ export function Desktop({ children }: DesktopProps) {
         {windows.map((win) => {
           return (
             <div key={win.id} className="pointer-events-auto">
-              <Window windowState={win}>
-                <AppRenderer appId={win.appId} />
-              </Window>
+              <Window windowState={win} />
             </div>
           );
         })}
@@ -148,6 +154,7 @@ export function Desktop({ children }: DesktopProps) {
       <Spotlight />
 
       {/* Global overlays */}
+      <NotificationCenter open={notificationsOpen} onClose={() => setNotificationsOpen(false)} />
       <CommandPalette onNewTask={() => setCreateTaskOpen(true)} />
       <CreateTaskModal open={createTaskOpen} onClose={() => setCreateTaskOpen(false)} />
       <ShortcutsOverlay open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />

@@ -8,6 +8,8 @@ import { useWindowManager } from "@/hooks/use-window-manager";
 import { APP_REGISTRY } from "@/components/os/app-registry";
 import { useTasks } from "@/hooks/use-tasks";
 import { useNotes } from "@/hooks/use-notes";
+import { useChat } from "@/hooks/use-chat";
+import { Sparkles, Loader2 } from "lucide-react";
 
 export function Spotlight() {
   const [open, setOpen] = useState(false);
@@ -16,6 +18,9 @@ export function Spotlight() {
   
   const { tasks } = useTasks();
   const { notes } = useNotes();
+  const { messages, isStreaming, sendMessage, clearMessages } = useChat();
+
+  const isAskingAi = messages.length > 0;
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -26,6 +31,7 @@ export function Spotlight() {
       }
       if (e.key === "Escape" && open) {
         setOpen(false);
+        clearMessages();
       }
     };
     document.addEventListener("keydown", handleKeyDown);
@@ -170,8 +176,43 @@ export function Spotlight() {
                   </div>
                 )}
 
-                {filteredApps.length === 0 && filteredTasks.length === 0 && filteredNotes.length === 0 && (
-                  <div className="px-4 py-8 text-center text-white/40">No results found</div>
+                {filteredApps.length === 0 && filteredTasks.length === 0 && filteredNotes.length === 0 && !isAskingAi && (
+                  <button 
+                    onClick={() => sendMessage(query)}
+                    className="w-full flex items-center gap-4 rounded-xl px-4 py-6 hover:bg-white/[0.08] transition-colors focus:bg-white/[0.08] outline-none border border-white/10 border-dashed"
+                  >
+                    <div className="flex size-10 items-center justify-center rounded-lg bg-emerald-500/10 border border-emerald-500/20">
+                      <Sparkles className="size-5 text-emerald-400" />
+                    </div>
+                    <div className="flex flex-col items-start text-left">
+                      <span className="text-lg text-white/90">Ask AI to "{query}"</span>
+                      <span className="text-[13px] text-white/50">Execute command, schedule task, or answer question</span>
+                    </div>
+                  </button>
+                )}
+
+                {isAskingAi && (
+                  <div className="p-4 space-y-4">
+                    {messages.map((m, i) => (
+                      <div key={m.id} className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
+                        <div className={`px-4 py-3 rounded-2xl max-w-[85%] text-[14px] leading-relaxed ${
+                          m.role === 'user' 
+                            ? 'bg-blue-500/20 text-blue-100 border border-blue-500/30' 
+                            : 'bg-white/5 text-white/90 border border-white/10'
+                        }`}>
+                          {m.content}
+                          {m.isStreaming && <span className="inline-block w-1.5 h-3 ml-1 bg-white/50 animate-pulse" />}
+                        </div>
+                      </div>
+                    ))}
+                    {isStreaming && messages[messages.length - 1]?.role === "user" && (
+                      <div className="flex justify-start">
+                        <div className="px-4 py-3 rounded-2xl bg-white/5 text-white/50 border border-white/10 flex items-center gap-2">
+                          <Loader2 className="size-4 animate-spin" /> Thinking...
+                        </div>
+                      </div>
+                    )}
+                  </div>
                 )}
               </div>
             )}

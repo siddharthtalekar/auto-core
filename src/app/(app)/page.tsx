@@ -22,6 +22,7 @@ import { useNotes } from "@/hooks/use-notes";
 import { cn } from "@/lib/utils";
 import { useWindowManager } from "@/hooks/use-window-manager";
 import { Calendar } from "lucide-react";
+import { useCalendar } from "@/hooks/use-calendar";
 
 function getGreeting(): string {
   const hour = new Date().getHours();
@@ -41,42 +42,24 @@ const item = { hidden: { opacity: 0, y: 10 }, show: { opacity: 1, y: 0 } };
 export default function DashboardPage() {
   const { tasks, isLoading: tasksLoading } = useTasks();
   const { notes, isLoading: notesLoading } = useNotes();
+  const { blocks } = useCalendar();
   const { openApp } = useWindowManager();
   const [time, setTime] = useState(new Date());
-  const [nextBlock, setNextBlock] = useState<any>(null);
 
   useEffect(() => {
     const timer = setInterval(() => setTime(new Date()), 1000);
     return () => clearInterval(timer);
   }, []);
 
-  useEffect(() => {
-    const fetchCalendar = async () => {
-      try {
-        const res = await fetch("http://localhost:8000/api/v1/calendar/blocks");
-        const blocks = await res.json();
-        
-        if (Array.isArray(blocks)) {
-          // Find the next block for today
-          const now = new Date();
-          const todayBlocks = blocks.filter((b: any) => {
-            const start = new Date(b.start_time);
-            return start.toDateString() === now.toDateString() && start > now;
-          });
-
-          // Sort by start time just in case
-          todayBlocks.sort((a: any, b: any) => new Date(a.start_time).getTime() - new Date(b.start_time).getTime());
-
-          if (todayBlocks.length > 0) {
-            setNextBlock(todayBlocks[0]);
-          }
-        }
-      } catch (e) {
-        console.error("Failed to fetch calendar blocks");
-      }
-    };
-    fetchCalendar();
-  }, []);
+  const nextBlock = useMemo(() => {
+    const now = new Date();
+    const todayBlocks = blocks.filter((b: any) => {
+      const start = new Date(b.start_time);
+      return start.toDateString() === now.toDateString() && start > now;
+    });
+    todayBlocks.sort((a: any, b: any) => new Date(a.start_time).getTime() - new Date(b.start_time).getTime());
+    return todayBlocks.length > 0 ? todayBlocks[0] : null;
+  }, [blocks]);
 
   const stats = useMemo(() => {
     const activeTasks = tasks.filter((t) => t.status !== "Done").length;

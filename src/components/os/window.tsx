@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, memo } from "react";
 import { motion, useDragControls } from "framer-motion";
 import { X, Minus, Maximize2 } from "lucide-react";
 import { APP_REGISTRY, OS_METRICS } from "@/components/os/app-registry";
@@ -8,12 +8,13 @@ import { useWindowManager, type WindowState } from "@/hooks/use-window-manager";
 import { cn } from "@/lib/utils";
 import { ErrorBoundary } from "@/components/error-boundary";
 
+import { AppRenderer } from "./app-renderer";
+
 interface WindowProps {
   windowState: WindowState;
-  children: React.ReactNode;
 }
 
-export function Window({ windowState, children }: WindowProps) {
+export const Window = memo(function Window({ windowState }: WindowProps) {
   const { id, appId, position, size, isMinimized, isMaximized, zIndex } = windowState;
   const { closeWindow, minimizeWindow, maximizeWindow, focusWindow, moveWindow, resizeWindow, focusedWindowId } = useWindowManager();
   
@@ -78,11 +79,26 @@ export function Window({ windowState, children }: WindowProps) {
       dragListener={false}
       dragMomentum={false}
       onDragEnd={(_, info) => {
-        // Save the new position
         const node = windowRef.current;
         if (node) {
            const rect = node.getBoundingClientRect();
-           moveWindow(id, { x: rect.x, y: rect.y });
+           const SNAP_THRESHOLD = 20;
+           
+           if (rect.x <= SNAP_THRESHOLD) {
+             // Snap Left
+             moveWindow(id, { x: 0, y: OS_METRICS.MENU_BAR_HEIGHT });
+             resizeWindow(id, { w: window.innerWidth / 2, h: window.innerHeight - OS_METRICS.MENU_BAR_HEIGHT });
+           } else if (rect.x + rect.width >= window.innerWidth - SNAP_THRESHOLD) {
+             // Snap Right
+             moveWindow(id, { x: window.innerWidth / 2, y: OS_METRICS.MENU_BAR_HEIGHT });
+             resizeWindow(id, { w: window.innerWidth / 2, h: window.innerHeight - OS_METRICS.MENU_BAR_HEIGHT });
+           } else if (rect.y <= OS_METRICS.MENU_BAR_HEIGHT + SNAP_THRESHOLD && !isMaximized) {
+             // Snap Top (Maximize)
+             maximizeWindow(id);
+           } else {
+             // Normal
+             moveWindow(id, { x: rect.x, y: Math.max(rect.y, OS_METRICS.MENU_BAR_HEIGHT) });
+           }
         }
       }}
       initial={{ opacity: 0, scale: 0.95, y: 10 }}
@@ -155,7 +171,7 @@ export function Window({ windowState, children }: WindowProps) {
         )}
         
         <ErrorBoundary>
-          {children}
+          <AppRenderer appId={appId} />
         </ErrorBoundary>
       </div>
 
@@ -168,4 +184,4 @@ export function Window({ windowState, children }: WindowProps) {
       )}
     </motion.div>
   );
-}
+});

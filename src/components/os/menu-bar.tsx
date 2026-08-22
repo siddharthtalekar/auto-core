@@ -166,7 +166,12 @@ export function MenuBar() {
           )}
         </div>
         
-        <span className="cursor-default tabular-nums">{time}</span>
+        <button 
+          onClick={() => document.dispatchEvent(new Event("toggle-notifications"))}
+          className="hover:text-white transition-colors focus:outline-none tabular-nums"
+        >
+          {time}
+        </button>
       </div>
     </div>
   );
