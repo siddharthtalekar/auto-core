@@ -2,7 +2,11 @@ import httpx
 import json
 from pydantic import BaseModel
 from typing import List
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Depends
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy import select, desc
+from app.database import get_db
+from app.models.quiz import QuizResult
 
 router = APIRouter(prefix="/api/v1/quiz", tags=["quiz"])
 
@@ -224,5 +228,105 @@ Return ONLY valid JSON.
                     return {"result": result_data}
                 except json.JSONDecodeError:
                     raise HTTPException(status_code=500, detail="Failed to parse LLM response as JSON. Content: " + content)
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+class SaveQuizRequest(BaseModel):
+    mode: str
+    language: str
+    topics: List[str]
+    score: int = None
+    total_questions: int = None
+    is_correct: bool = None
+    details: str
+
+@router.post("/save")
+async def save_quiz_result(req: SaveQuizRequest, db: AsyncSession = Depends(get_db)):
+    try:
+        new_result = QuizResult(
+            mode=req.mode,
+            language=req.language,
+            topics=",".join(req.topics),
+            score=req.score,
+            total_questions=req.total_questions,
+            is_correct=1 if req.is_correct else 0 if req.is_correct is False else None,
+            details=req.details
+        )
+        db.add(new_result)
+        await db.commit()
+        return {"status": "success", "id": new_result.id}
+    except Exception as e:
+        await db.rollback()
+        raise HTTPException(status_code=500, detail=str(e))
+
+@router.get("/history")
+async def get_quiz_history(db: AsyncSession = Depends(get_db)):
+    try:
+        result = await db.execute(select(QuizResult).order_by(desc(QuizResult.created_at)))
+        history = result.scalars().all()
+        return {"history": history}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+class HintRequest(BaseModel):
+    language: str
+    problem_description: str
+    user_code: str
+
+@router.post("/practical/hint")
+async def get_practical_hint(req: HintRequest):
+    prompt = f"""
+You are an expert programming instructor helping a student with a practical coding problem.
+
+Language: {req.language}
+
+Problem Description:
+{req.problem_description}
+
+Student's Current Code:
+{req.user_code}
+
+The student is stuck and needs a hint. Provide a brief, gentle hint pointing them in the right direction. 
+DO NOT give them the final code or exact solution. Point out a logical flaw, suggest a concept to look into, or ask a guiding question.
+You must return ONLY a JSON object with the exact structure:
+{{
+    "hint": "Your hint text here"
+}}
+"""
+    ollama_messages = [
+        {"role": "system", "content": "You are a strict JSON generator. Do not output anything except the requested JSON object."},
+        {"role": "user", "content": prompt}
+    ]
+
+    try:
+        async with httpx.AsyncClient(timeout=120.0) as client:
+            response = await client.post(
+                f"{OLLAMA_URL}/api/chat",
+                json={
+                    "model": "llama3.1",
+                    "messages": ollama_messages,
+                    "stream": False,
+                    "format": "json"
+                }
+            )
+            response.raise_for_status()
+            data = response.json()
+            content = data.get("message", {}).get("content", "{}")
+            
+            try:
+                hint_data = json.loads(content)
+                return {"hint": hint_data.get("hint", "No hint generated.")}
+            except json.JSONDecodeError:
+                content = content.strip()
+                if content.startswith("```json"):
+                    content = content[7:-3].strip()
+                elif content.startswith("```"):
+                    content = content[3:-3].strip()
+                
+                try:
+                    hint_data = json.loads(content)
+                    return {"hint": hint_data.get("hint", "No hint generated.")}
+                except json.JSONDecodeError:
+                    raise HTTPException(status_code=500, detail="Failed to parse LLM response.")
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
