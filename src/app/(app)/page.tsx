@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo } from "react";
+import { useMemo, useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import {
   ArrowRight,
@@ -21,6 +21,7 @@ import { useTasks } from "@/hooks/use-tasks";
 import { useNotes } from "@/hooks/use-notes";
 import { cn } from "@/lib/utils";
 import { useWindowManager } from "@/hooks/use-window-manager";
+import { Calendar } from "lucide-react";
 
 function getGreeting(): string {
   const hour = new Date().getHours();
@@ -41,6 +42,41 @@ export default function DashboardPage() {
   const { tasks, isLoading: tasksLoading } = useTasks();
   const { notes, isLoading: notesLoading } = useNotes();
   const { openApp } = useWindowManager();
+  const [time, setTime] = useState(new Date());
+  const [nextBlock, setNextBlock] = useState<any>(null);
+
+  useEffect(() => {
+    const timer = setInterval(() => setTime(new Date()), 1000);
+    return () => clearInterval(timer);
+  }, []);
+
+  useEffect(() => {
+    const fetchCalendar = async () => {
+      try {
+        const res = await fetch("http://localhost:8000/api/v1/calendar/blocks");
+        const blocks = await res.json();
+        
+        if (Array.isArray(blocks)) {
+          // Find the next block for today
+          const now = new Date();
+          const todayBlocks = blocks.filter((b: any) => {
+            const start = new Date(b.start_time);
+            return start.toDateString() === now.toDateString() && start > now;
+          });
+
+          // Sort by start time just in case
+          todayBlocks.sort((a: any, b: any) => new Date(a.start_time).getTime() - new Date(b.start_time).getTime());
+
+          if (todayBlocks.length > 0) {
+            setNextBlock(todayBlocks[0]);
+          }
+        }
+      } catch (e) {
+        console.error("Failed to fetch calendar blocks");
+      }
+    };
+    fetchCalendar();
+  }, []);
 
   const stats = useMemo(() => {
     const activeTasks = tasks.filter((t) => t.status !== "Done").length;
@@ -97,13 +133,23 @@ export default function DashboardPage() {
         animate="show"
         className="space-y-1"
       >
-        <motion.div variants={item} className="flex items-center gap-2">
-          <h2 className="text-lg font-semibold tracking-tight text-foreground">
-            {getGreeting()} 👋
-          </h2>
-          {!isLoading && tasks.length === 0 && notes.length === 0 && (
-            <span className="text-[12px] text-muted-foreground">— Start by creating your first task or note!</span>
-          )}
+        <motion.div variants={item} className="flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <h2 className="text-xl font-semibold tracking-tight text-foreground">
+              {getGreeting()} 👋
+            </h2>
+            {!isLoading && tasks.length === 0 && notes.length === 0 && (
+              <span className="text-[12px] text-muted-foreground">— Start by creating your first task or note!</span>
+            )}
+          </div>
+          <div className="text-right">
+            <div className="text-lg font-bold text-foreground">
+              {time.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+            </div>
+            <div className="text-[11px] text-muted-foreground">
+              {time.toLocaleDateString([], { weekday: 'long', month: 'short', day: 'numeric' })}
+            </div>
+          </div>
         </motion.div>
         <motion.p variants={item} className="text-[13px] text-muted-foreground">
           Your unified workspace for study, development, and business.{" "}
@@ -244,28 +290,39 @@ export default function DashboardPage() {
         </motion.div>
       </motion.section>
 
-      {/* AI promo */}
+      {/* Calendar Widget */}
       <motion.section
         variants={item}
         initial="hidden"
         animate="show"
-        className="rounded-lg border border-primary/20 bg-primary/5 p-4"
+        className="rounded-lg border border-blue-500/20 bg-blue-500/5 p-4"
       >
-        <div className="flex items-start gap-3">
-          <div className="flex size-8 shrink-0 items-center justify-center rounded-md bg-primary/15">
-            <Sparkles className="size-4 text-primary" />
-          </div>
-          <div className="flex-1">
-            <h4 className="text-[13px] font-medium">Local AI ready</h4>
-            <p className="mt-0.5 text-[12px] text-muted-foreground">
-              Connect Ollama to get coding help, study verification, and brainstorming — all running locally.
-            </p>
+        <div className="flex items-start justify-between">
+          <div className="flex items-start gap-3">
+            <div className="flex size-8 shrink-0 items-center justify-center rounded-md bg-blue-500/15">
+              <Calendar className="size-4 text-blue-500" />
+            </div>
+            <div className="flex-1">
+              <h4 className="text-[13px] font-medium">Upcoming Schedule</h4>
+              {nextBlock ? (
+                <div className="mt-2">
+                  <div className="font-semibold text-sm">{nextBlock.title}</div>
+                  <div className="text-xs text-muted-foreground">
+                    {new Date(nextBlock.start_time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} - {new Date(nextBlock.end_time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                  </div>
+                </div>
+              ) : (
+                <p className="mt-1 text-[12px] text-muted-foreground">
+                  You have no scheduled events for today.
+                </p>
+              )}
+            </div>
           </div>
           <button
-            onClick={() => openApp("ai")}
-            className="inline-flex h-7 shrink-0 items-center rounded-lg bg-primary px-3 text-[12px] font-medium text-primary-foreground hover:bg-primary/80"
+            onClick={() => openApp("calendar")}
+            className="inline-flex h-7 shrink-0 items-center rounded-lg bg-blue-600 px-3 text-[12px] font-medium text-white hover:bg-blue-700"
           >
-            Open AI
+            Open Calendar
           </button>
         </div>
       </motion.section>

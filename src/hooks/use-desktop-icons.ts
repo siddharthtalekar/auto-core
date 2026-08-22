@@ -19,6 +19,7 @@ const DEFAULT_DESKTOP_APPS = [
   "calculator",
   "files",
   "quiz",
+  "calendar",
 ];
 
 const STORAGE_KEY = "os_desktop_icons";

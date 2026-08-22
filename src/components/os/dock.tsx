@@ -14,6 +14,7 @@ const DISTANCE = 150; // Distance over which icons magnify
 const DOCK_APPS = [
   "dashboard",
   "ai",
+  "calendar",
   "settings",
 ];
 

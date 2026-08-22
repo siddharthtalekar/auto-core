@@ -11,6 +11,7 @@ import {
   Calculator,
   FolderOpen,
   Gamepad2,
+  Calendar,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
@@ -107,6 +108,13 @@ export const APP_REGISTRY: Record<string, AppDef> = {
     defaultSize: { w: 900, h: 660 },
     minSize: { w: 600, h: 450 },
   },
+  calendar: {
+    id: "calendar",
+    title: "Calendar",
+    icon: Calendar,
+    defaultSize: { w: 960, h: 720 },
+    minSize: { w: 600, h: 500 },
+  },
 };
 
 /** Map URL pathname → appId for deep-link auto-open */
@@ -123,6 +131,7 @@ export const PATHNAME_TO_APP: Record<string, string> = {
   "/calculator": "calculator",
   "/files": "files",
   "/quiz": "quiz",
+  "/calendar": "calendar",
 };
 
 /** Pixel constants shared across OS components */
